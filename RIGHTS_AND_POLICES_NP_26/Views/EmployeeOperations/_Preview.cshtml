@@ -1,0 +1,87 @@
+@* Validate & Preview: summary cards (= filters), search, error navigation, undo / revalidate, error report, the grid and the confirm dialog. *@
+<div class="ebu-card">
+    @* Info row hidden as in the source; the script still fills #previewContext / #previewTiming. *@
+    <div class="ebu-card-head d-none">
+        <div class="me-auto">
+            <h2 class="visually-hidden" id="stage4Title">Validate &amp; preview</h2>
+            <p class="ebu-context mb-0" id="previewContext"></p>
+        </div>
+        <div class="small ebu-muted" id="previewTiming"></div>
+    </div>
+
+    <div id="previewIssues"></div>
+
+    <div id="filterBar">
+        <div class="ebu-stats ebu-stats-click" id="summaryCards" role="tablist" aria-label="Validation filters">
+            <button type="button" class="ebu-stat ebu-filter active" data-filter="all" role="tab" aria-selected="true"><span class="ebu-stat-label">Total records</span><span class="ebu-stat-value" data-sum="total">0</span></button>
+            <button type="button" class="ebu-stat ebu-stat-ok ebu-filter" data-filter="valid" role="tab" aria-selected="false"><span class="ebu-stat-label">Valid records</span><span class="ebu-stat-value" data-sum="valid">0</span></button>
+            <button type="button" class="ebu-stat ebu-stat-err ebu-filter" data-filter="errors" role="tab" aria-selected="false"><span class="ebu-stat-label">Errors</span><span class="ebu-stat-value" data-sum="invalid">0</span></button>
+            <button type="button" class="ebu-stat ebu-stat-dup ebu-filter" data-filter="duplicates" role="tab" aria-selected="false"><span class="ebu-stat-label">Duplicates</span><span class="ebu-stat-value" data-count="duplicates">0</span></button>
+        </div>
+
+        <div class="ebu-toolbar">
+            <div class="ebu-search">
+                <svg class="ic"><use href="#i-search" /></svg>
+                <input type="search" class="form-control" id="previewSearch" placeholder="Search records…" aria-label="Search records" />
+            </div>
+            <div class="ebu-tools">
+                <div class="ebu-errnav" role="group" aria-label="Jump to errors">
+                    <button type="button" class="btn btn-light btn-sm" id="prevError" title="Previous error" aria-label="Previous error"><svg class="ic"><use href="#i-chevron-up" /></svg></button>
+                    <button type="button" class="btn btn-light btn-sm" id="firstError" title="Go to the first error"><span id="errorNavLabel">0 errors</span></button>
+                    <button type="button" class="btn btn-light btn-sm" id="nextError" title="Next error" aria-label="Next error"><svg class="ic"><use href="#i-chevron-down" /></svg></button>
+                </div>
+                <button type="button" class="btn btn-light btn-sm" id="undoEdit" title="Undo the last cell edit" disabled><svg class="ic"><use href="#i-undo" /></svg> Undo</button>
+                <button type="button" class="btn btn-light btn-sm" id="revalidate" title="Validate all records again"><svg class="ic"><use href="#i-refresh" /></svg> Revalidate</button>
+                <a class="btn btn-light btn-sm" href="#" role="button" data-download="validation" title="Download the validation issues as an Excel report"><svg class="ic"><use href="#i-download" /></svg> Error report</a>
+            </div>
+            <label class="ebu-pagesize ms-auto">Rows
+                <select class="form-select form-select-sm" id="pageSize" aria-label="Rows per page">
+                    <option>25</option><option>50</option><option>100</option><option>250</option>
+                </select>
+            </label>
+        </div>
+    </div>
+
+    <div class="ebu-preview-layout">
+        <div class="ebu-table-wrap" id="tableWrap" tabindex="0" aria-label="Employee preview table">
+            <table class="ebu-table" id="previewTable" aria-describedby="previewContext">
+                <thead id="previewHead"></thead>
+                <tbody id="previewBody"></tbody>
+            </table>
+            <div class="ebu-empty d-none" id="previewEmpty">No records match the current filter.</div>
+            <div class="ebu-table-loading d-none" id="previewLoading"><span><span class="spinner-border spinner-border-sm"></span> Loading…</span></div>
+        </div>
+    </div>
+
+    <div class="ebu-pager">
+        <span class="ebu-muted small" id="pagerInfo"></span>
+        <nav aria-label="Preview pages"><ul class="pagination" id="pager"></ul></nav>
+    </div>
+
+    <div class="ebu-card-foot">
+        <button type="button" class="btn btn-light ebu-btn" data-prev="2"><svg class="ic"><use href="#i-arrow-left" /></svg> Back</button>
+        <div class="d-flex align-items-center gap-3 flex-wrap justify-content-end">
+            <span class="small" id="submitBlocked"></span>
+            <button type="button" class="btn btn-primary ebu-btn" id="openConfirm" disabled><svg class="ic"><use href="#i-send" /></svg> Submit upload</button>
+        </div>
+    </div>
+</div>
+
+<dialog class="ebu-dialog" id="confirmModal" aria-labelledby="confirmTitle">
+    <div class="ebu-dialog-header">
+        <h2 class="ebu-dialog-title" id="confirmTitle"><span class="cf-head-ic"><svg class="ic"><use href="#i-upload" /></svg></span>Confirm upload</h2>
+        <button type="button" class="ebu-close" data-dialog-close aria-label="Close"><svg class="ic"><use href="#i-x" /></svg></button>
+    </div>
+    <div class="ebu-dialog-body">
+        <div id="confirmDetails"></div>
+        <div class="ebu-alert ebu-alert-warn mt-3" id="confirmWarning"></div>
+        <div class="form-check">
+            <input class="form-check-input" type="checkbox" id="confirmCheck" />
+            <label class="form-check-label" for="confirmCheck">I understand that employee or approver information may be created or updated.</label>
+        </div>
+    </div>
+    <div class="ebu-dialog-footer">
+        <button type="button" class="btn btn-light" data-dialog-close>Cancel</button>
+        <button type="button" class="btn btn-primary" id="confirmSubmit" disabled><svg class="ic"><use href="#i-upload" /></svg> Start upload</button>
+    </div>
+</dialog>

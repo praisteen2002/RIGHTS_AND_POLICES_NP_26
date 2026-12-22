@@ -1,0 +1,160 @@
+/* Invite Employee (/EmployeeOperations/Invite). Scoped under .iv; colours come from the app's theme variables (css/site.css), so the
+   light and dark themes (html[data-theme="dark"]) both apply. No inline styles (strict CSP). */
+.iv { position: relative; }
+.iv .iv-card { padding: 18px 20px 20px; display: grid; gap: 16px; }
+.iv .iv-req { color: var(--danger); }
+.iv .iv-small { font-size: 12px; }
+.iv .iv-nowrap { white-space: nowrap; }
+.iv .iv-break { overflow-wrap: anywhere; min-width: 190px; }
+.iv .iv-text-err { color: var(--danger); }
+
+/* group / corporate */
+.iv .iv-corp { display: flex; flex-wrap: wrap; gap: 12px 16px; align-items: flex-start; }
+.iv .iv-corp .app-field { flex: 1 1 240px; min-width: 200px; }
+.iv .iv-corp .app-field-grow { flex: 2 1 320px; }
+
+/* inputs not covered by .app-field (phone, chips, history filters) */
+.iv input[type="email"], .iv input[type="tel"], .iv input[type="search"], .iv select {
+    height: 36px; padding: 0 12px; border: 1px solid var(--border); border-radius: 9px; background: var(--surface); color: var(--text);
+    transition: border-color .15s, box-shadow .15s;
+}
+.iv input:focus, .iv select:focus { outline: none; border-color: var(--primary); box-shadow: var(--ring); }
+.iv select:disabled { background: var(--surface-2); color: var(--text-3); cursor: not-allowed; }
+
+/* segmented control */
+/* Book type (same look as the Employee profile's Book type segmented control) */
+.iv .iv-book { margin-top: 14px; }
+.iv .iv-seg { display: inline-flex; flex-wrap: wrap; gap: 2px; padding: 4px; border-radius: 10px; background: var(--surface-3); max-width: 100%; }
+.iv .iv-seg label { position: relative; }
+.iv .iv-seg input { position: absolute; opacity: 0; pointer-events: none; }
+.iv .iv-seg span { display: block; padding: 8px 16px; border-radius: 7px; font-size: 13.5px; font-weight: 600; color: var(--text-2); cursor: pointer; white-space: nowrap; }
+.iv .iv-seg span:hover { color: var(--text); }
+.iv .iv-seg input:checked + span { background: var(--surface); color: var(--text); box-shadow: var(--shadow-sm); }
+.iv .iv-seg input:focus-visible + span { outline: 2px solid var(--primary); outline-offset: 1px; }
+.iv .iv-modes { display: inline-flex; gap: 4px; padding: 4px; border-radius: 10px; background: var(--surface-3); width: max-content; max-width: 100%; }
+.iv .iv-mode { display: inline-flex; align-items: center; gap: 7px; border: 0; background: transparent; color: var(--text-2); font-weight: 550; font-size: 13.5px;
+    padding: 7px 14px; border-radius: 8px; transition: background .15s, color .15s; }
+.iv .iv-mode .ico-svg { width: 16px; height: 16px; }
+.iv .iv-mode:hover { color: var(--text); }
+.iv .iv-mode.is-active { background: var(--surface); color: var(--primary-text); box-shadow: var(--shadow-sm); }
+
+/* single invite */
+.iv .iv-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 16px; }
+.iv .iv-field { min-width: 0; }
+.iv .iv-field input[type="email"] { width: 100%; }
+.iv .iv-phone { display: flex; }
+.iv .iv-phone select { flex: 0 0 96px; width: 96px; border-radius: 9px 0 0 9px; border-right: 0; background: var(--surface-2); }
+.iv .iv-phone input { flex: 1; min-width: 0; border-radius: 0 9px 9px 0; }
+.iv .iv-field.is-invalid input { border-color: var(--danger); }
+.iv .iv-field-error { min-height: 17px; font-size: 12px; color: var(--danger); font-weight: 550; }
+.iv .iv-actions { display: flex; align-items: center; justify-content: flex-end; gap: 8px; flex-wrap: wrap; margin-top: 4px; }
+.iv .iv-hint { margin-right: auto; font-size: 12.5px; }
+.iv .iv-label { display: block; font-size: 12.5px; font-weight: 600; color: var(--text-2); margin-bottom: 5px; }
+
+/* email chips */
+.iv .iv-chips { display: flex; flex-wrap: wrap; gap: 6px; align-items: flex-start; align-content: flex-start; min-height: 110px; max-height: 260px; overflow-y: auto;
+    cursor: text; padding: 8px; border: 1px solid var(--border); border-radius: 9px; background: var(--surface); }
+.iv .iv-chips:focus-within { border-color: var(--primary); box-shadow: var(--ring); }
+.iv .iv-chip { display: inline-flex; align-items: center; max-width: 100%; border-radius: 99px; background: var(--primary-soft); color: var(--primary-text); font-size: 12.5px; }
+.iv .iv-chip.is-invalid { background: var(--danger-soft); color: var(--danger); box-shadow: inset 0 -1px 0 var(--danger); }
+.iv .iv-chip.is-dup { background: var(--warn-soft); color: var(--warn); text-decoration: line-through; }
+.iv .iv-chip-text, .iv .iv-chip-x { border: 0; background: none; color: inherit; font: inherit; }
+.iv .iv-chip-text { padding: 3px 4px 3px 10px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 22rem; }
+.iv .iv-chip-x { padding: 1px 8px 1px 3px; font-size: 16px; line-height: 1; opacity: .7; }
+.iv .iv-chip-x:hover { opacity: 1; }
+.iv .iv-chip-input { flex: 1 1 16rem; min-width: 12rem; border: 0; outline: 0; background: transparent; color: var(--text); padding: 3px 4px; height: auto; }
+.iv .iv-chip-input:focus-visible { box-shadow: none; }
+.iv .iv-counts { display: flex; align-items: center; gap: 6px 16px; flex-wrap: wrap; font-size: 12.5px; color: var(--text-3); margin-top: 8px; }
+.iv .iv-counts b { color: var(--text); font-weight: 650; margin-left: 3px; }
+.iv .iv-counts .is-ok b { color: var(--success); }
+.iv .iv-counts .is-err b { color: var(--danger); }
+.iv .iv-counts .is-warn b { color: var(--warn); }
+.iv .iv-counts-tools { margin-left: auto; display: inline-flex; gap: 14px; }
+.iv .iv-link { border: 0; background: none; padding: 0; color: var(--primary-text); font-weight: 600; font-size: 12.5px; }
+.iv .iv-link:hover:not(:disabled) { text-decoration: underline; }
+.iv .iv-link:disabled { color: var(--text-3); cursor: default; }
+.iv .iv-link-danger:not(:disabled) { color: var(--danger); }
+
+/* busy spinner */
+.iv .iv-spin { display: inline-block; width: 14px; height: 14px; border-radius: 50%; border: 2px solid currentColor; border-right-color: transparent; animation: iv-spin .7s linear infinite; vertical-align: -2px; }
+.iv .iv-spin[hidden] { display: none; }
+@keyframes iv-spin { to { transform: rotate(360deg); } }
+
+/* problems, badges, inline result */
+.iv .iv-problem { display: flex; gap: 10px; align-items: flex-start; padding: 10px 14px; border-radius: 10px; background: var(--danger-soft); color: var(--danger);
+    border: 1px solid color-mix(in srgb, var(--danger) 28%, transparent); font-weight: 550; font-size: 13px; }
+.iv .iv-badge { display: inline-flex; align-items: center; padding: 2px 9px; border-radius: 99px; font-size: 11.5px; font-weight: 650; white-space: nowrap; background: var(--surface-3); color: var(--text-2); }
+.iv .iv-badge.is-ok { background: var(--success-soft); color: var(--success); }
+.iv .iv-badge.is-warn { background: var(--warn-soft); color: var(--warn); }
+.iv .iv-badge.is-err { background: var(--danger-soft); color: var(--danger); }
+.iv .iv-badge.is-info { background: var(--primary-soft); color: var(--primary-text); }
+.iv .iv-badge.is-muted { background: var(--surface-3); color: var(--text-3); }
+.iv .iv-result { border-top: 1px solid var(--border); padding-top: 14px; display: grid; gap: 8px; }
+.iv .iv-result-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.iv .iv-result-list { list-style: none; margin: 0; padding: 0; max-height: 240px; overflow: auto; font-size: 13px; }
+.iv .iv-result-list li { display: flex; gap: 12px; padding: 5px 0; border-bottom: 1px solid var(--border); }
+.iv .iv-r-email { flex: 0 0 40%; word-break: break-all; font-weight: 550; }
+.iv .iv-r-msg { color: var(--text-2); }
+.iv .iv-result-list .is-invalid .iv-r-msg, .iv .iv-result-list .is-failed .iv-r-msg { color: var(--danger); }
+.iv .iv-result-list .is-skipped .iv-r-msg, .iv .iv-result-list .is-duplicate .iv-r-msg { color: var(--warn); }
+.iv .iv-r-more { color: var(--text-3); }
+
+/* history slide-over (native dialog) */
+.iv .iv-history { position: fixed; inset: 0 0 0 auto; margin: 0; width: min(1100px, 100vw); max-width: 100vw; height: 100vh; max-height: 100vh;
+    padding: 0; border: 0; border-left: 1px solid var(--border); background: var(--surface); color: var(--text); box-shadow: var(--shadow-lg); }
+.iv .iv-history[open] { display: flex; flex-direction: column; animation: iv-slide .2s ease-out; }
+.iv .iv-history::backdrop { background: rgba(10, 14, 28, .45); }
+@keyframes iv-slide { from { transform: translateX(24px); opacity: .6; } }
+.iv .iv-h-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; padding: 18px 22px 10px; }
+.iv .iv-h-head h2 { margin: 0; font-size: 18px; font-weight: 700; letter-spacing: -.01em; }
+.iv .iv-h-corp { font-size: 13px; margin-top: 2px; }
+.iv .iv-h-stats { display: flex; flex-wrap: wrap; gap: 8px; padding: 0 22px 12px; }
+.iv .iv-stat { display: inline-flex; align-items: baseline; gap: 6px; padding: 6px 12px; border-radius: 10px; border: 1px solid var(--border); background: var(--surface-2); font-size: 12.5px; color: var(--text-2); }
+.iv .iv-stat b { font-size: 15px; color: var(--text); font-variant-numeric: tabular-nums; }
+.iv .iv-stat.is-ok b { color: var(--success); }
+.iv .iv-stat.is-err b { color: var(--danger); }
+.iv .iv-stat.is-warn b { color: var(--warn); }
+.iv .iv-stat.is-info b { color: var(--primary-text); }
+.iv .iv-stat.is-muted b { color: var(--text-3); }
+.iv .iv-h-filters { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; padding: 0 22px 12px; }
+.iv .iv-h-filters input[type="search"] { flex: 1 1 14rem; min-width: 0; }
+.iv .iv-h-filters select { flex: 0 0 auto; }
+.iv .iv-history > .iv-problem { margin: 0 22px 12px; }
+.iv .iv-h-table { flex: 1; overflow: auto; border-top: 1px solid var(--border); }
+.iv .iv-h-table .app-table th { position: sticky; top: 0; z-index: 1; border-top: 0; }
+.iv .iv-h-table .app-table td { font-size: 13px; padding: 9px 14px; }
+.iv .iv-h-table tbody.is-loading { opacity: .55; }
+.iv .iv-th-actions, .iv .iv-td-actions { text-align: right; }
+.iv .iv-row-tools { display: inline-flex; gap: 6px; }
+.iv .iv-reason { font-size: 11.5px; color: var(--danger); max-width: 16rem; margin-top: 3px; }
+.iv .iv-empty { text-align: center; padding: 28px 16px; }
+.iv .iv-h-pager { display: flex; align-items: center; gap: 8px; padding: 12px 22px; border-top: 1px solid var(--border); font-size: 13px; color: var(--text-3); }
+.iv .iv-h-pager span { margin-right: auto; }
+
+/* revoke confirmation */
+.iv .iv-confirm { width: min(440px, calc(100vw - 32px)); padding: 22px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); color: var(--text); box-shadow: var(--shadow-lg); }
+.iv .iv-confirm::backdrop { background: rgba(10, 14, 28, .45); }
+.iv .iv-confirm h2 { margin: 0 0 8px; font-size: 17px; }
+.iv .iv-confirm p { margin: 0 0 18px; color: var(--text-2); word-break: break-word; }
+.iv .iv-confirm-foot { display: flex; justify-content: flex-end; gap: 8px; }
+.iv .iv-btn-danger { background: var(--danger); border-color: var(--danger); color: #fff; }
+.iv .iv-btn-danger:hover { background: color-mix(in srgb, var(--danger) 88%, #000); border-color: transparent; }
+
+/* toasts */
+.iv .iv-toasts { position: fixed; right: 20px; bottom: 20px; z-index: 60; display: grid; gap: 8px; max-width: min(380px, calc(100vw - 40px)); }
+.iv .iv-toast { padding: 10px 14px; border-radius: 10px; background: var(--text); color: var(--surface); box-shadow: var(--shadow-lg); font-size: 13px; font-weight: 550; transition: opacity .25s, transform .25s; }
+.iv .iv-toast.is-err { background: var(--danger); color: #fff; }
+.iv .iv-toast.is-leaving { opacity: 0; transform: translateY(6px); }
+
+@media (max-width: 720px) {
+    .iv .iv-card { padding: 14px 16px 16px; }
+    .iv .iv-grid { grid-template-columns: 1fr; }
+    .iv .iv-modes { width: 100%; }
+    .iv .iv-mode { flex: 1; justify-content: center; }
+    .iv .iv-actions .app-btn { flex: 1; }
+    .iv .iv-counts-tools { margin-left: 0; }
+    .iv .iv-h-head, .iv .iv-h-stats, .iv .iv-h-filters, .iv .iv-h-pager { padding-left: 16px; padding-right: 16px; }
+    .iv .iv-history > .iv-problem { margin: 0 16px 12px; }
+    .iv .iv-h-table .app-table td::before { flex-basis: 110px; }
+    .iv .iv-td-actions { text-align: left; }
+}

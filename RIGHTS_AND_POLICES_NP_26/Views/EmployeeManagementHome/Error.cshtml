@@ -1,0 +1,13 @@
+﻿@model ErrorViewModel
+@{
+    ViewData["Title"] = "Something went wrong";
+}
+<section class="app-message">
+    <h1>Something went wrong</h1>
+    <p>We could not complete your request. Nothing you entered has been shared, and you can try again.</p>
+    @if (Model.ShowRequestId)
+    {
+        <p class="app-muted">If this keeps happening, give your support team this reference: <code>@Model.RequestId</code></p>
+    }
+    <p><a class="app-btn app-btn-primary" asp-controller="Employees" asp-action="Index">Back to employees</a></p>
+</section>

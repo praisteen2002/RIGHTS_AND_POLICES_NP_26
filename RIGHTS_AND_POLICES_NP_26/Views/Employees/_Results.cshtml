@@ -1,0 +1,119 @@
+@model EmployeePage
+@{
+    var q = Model.Query;
+    var needCorporate = ViewData[Employee_Management.Controllers.EmployeesController.NeedCorporateKey] is true;
+    static string BookLabel(string? b) => b switch { "EB" => "Self booking", "TD" => "Travel desk", "TC" => "Travel co-ordinator", _ => b ?? "" };
+}
+@if (needCorporate)
+{
+    <div class="app-empty emp-start">
+        <span class="emp-start-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 21V5a2 2 0 0 1 2-2h7a2 2 0 0 1 2 2v16" /><path d="M15 9h3a2 2 0 0 1 2 2v10" /><path d="M2 21h20M8 7h3M8 11h3M8 15h3" /></svg></span>
+        @if (q.Term == null)
+        {
+            <h2>Choose a corporate or search by email ID</h2>
+            <p>Choose a corporate to list its employees, or enter an employee's full email ID to find them in any corporate.</p>
+        }
+        else
+        {
+            <h2>Enter the full email ID</h2>
+            <p>Without a corporate, only a full email ID can be searched, for example name@company.com. To search by name or code, choose a corporate first.</p>
+        }
+    </div>
+    return;
+}
+@* found by email without a corporate: js/employees.js shows this employee's corporate in the Corporate box *@
+<div class="app-results-head" data-found-corp="@(q.CorporateId == null && Model.Items.Count == 1 ? Model.Items[0].CorporateId : null)">
+    @if (Model.Total == 0)
+    {
+        <span>No employees found</span>
+    }
+    else
+    {
+        <span>Showing <strong>@Model.From–@Model.To</strong> of <strong>@Model.Total</strong> employee@(Model.Total == 1 ? "" : "s")</span>
+    }
+    <span class="app-spinner" aria-hidden="true"></span>
+</div>
+
+@if (Model.Items.Count == 0)
+{
+    <div class="app-empty">
+        @if (q.Term != null)
+        {
+            <p>@(q.Term.Contains('@') ? (q.CorporateId == null ? "No employee in your corporates has the email " : "No employee in this corporate has the email ") + q.Term + "." : "No employee matches this search.")</p>
+            <a class="app-btn app-btn-sm" asp-action="Index" asp-route-corp="@q.CorporateId" data-page>Clear search</a>
+        }
+        else if (q.Page > 1)
+        {
+            <p>This page is empty.</p>
+            <a class="app-btn app-btn-sm" asp-action="Index" asp-route-corp="@q.CorporateId" data-page>Go to the first page</a>
+        }
+        else
+        {
+            <p>No employee profiles for this corporate yet.</p>
+            <a class="app-btn app-btn-primary app-btn-sm" asp-controller="EmployeeProfile" asp-action="Create">Create the first profile</a>
+        }
+    </div>
+}
+else
+{
+    <div class="app-table-wrap">
+    <table class="app-table">
+        <caption class="app-sr">Employees, newest first</caption>
+        <thead>
+            <tr><th scope="col">Employee</th><th scope="col">Code</th><th scope="col">Corporate</th><th scope="col">Booking</th><th scope="col">Created</th><th scope="col">Edit</th><th scope="col">Action</th><th scope="col">Password</th></tr>
+        </thead>
+        <tbody>
+            @foreach (var e in Model.Items)
+            {
+                <tr>
+                    <td data-label="Employee">
+                        <div class="app-person">
+                            <span class="app-avatar" aria-hidden="true">@e.Initials</span>
+                            <span class="app-person-text"><strong>@e.FullName</strong><span class="app-muted">@e.Email</span></span>
+                        </div>
+                    </td>
+                    <td data-label="Code"><code>@e.EmployeeCode</code></td>
+                    <td data-label="Corporate">@(e.CorporateName ?? e.CorporateId)</td>
+                    <td data-label="Booking">@BookLabel(e.BookType)</td>
+                    <td data-label="Created"><time datetime="@e.CreatedAtUtc.ToString("yyyy-MM-dd")">@e.CreatedAtUtc.ToString("dd MMM yyyy")</time></td>
+                    <td data-label="Edit">
+                            <a class="rp-act rp-act-edit" asp-controller="EmployeeProfile" asp-action="Edit" asp-route-id="@e.EmployeeId" title="Edit @e.FullName" aria-label="Edit @e.FullName">
+                                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16v4Z" /><path d="m13.5 6.5 4 4" /></svg>
+                            </a>
+                    </td>
+                    @* the current status; a click opens the dialog in Index.cshtml. Nothing to show until the database returns the status. *@
+                    <td data-label="Action">
+                            @if (e.Status != null)
+                            {
+                                <button type="button" class="emp-status is-@e.Status.ToLowerInvariant()" data-emp-status="@e.Status" data-emp-id="@e.EmployeeId" data-emp-name="@e.FullName"
+                                        title="Change to active, inactive or blocked" aria-label="@e.StatusLabel: change the status of @e.FullName">@e.StatusLabel</button>
+                            }
+                            else
+                            {
+                                <span class="app-muted" title="The database does not return the status yet">—</span>
+                            }
+                    </td>
+                    <td data-label="Password">
+                        <button type="button" class="emp-reset" data-emp-reset="@e.FullName" aria-label="Reset the password of @e.FullName">Reset</button>
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+    </div>
+}
+
+@if (Model.PageCount > 1)
+{
+    <nav class="app-pager" aria-label="Pages">
+        @if (Model.HasPrevious)
+        {
+            <a class="app-btn app-btn-sm" asp-action="Index" asp-route-q="@q.Term" asp-route-corp="@q.CorporateId" asp-route-page="@(q.Page - 1)" rel="prev" data-page>Previous</a>
+        }
+        <span class="app-pager-info">Page @q.Page of @Model.PageCount</span>
+        @if (Model.HasNext)
+        {
+            <a class="app-btn app-btn-sm" asp-action="Index" asp-route-q="@q.Term" asp-route-corp="@q.CorporateId" asp-route-page="@(q.Page + 1)" rel="next" data-page>Next</a>
+        }
+    </nav>
+}

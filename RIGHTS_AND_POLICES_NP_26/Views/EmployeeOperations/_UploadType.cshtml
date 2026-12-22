@@ -1,0 +1,114 @@
+@model EmployeeOperationsViewModel
+@* Employee Bulk Upload, step 1: Group / Corporate, upload type, sample workbook, guide, code reference and the Excel file. *@
+@{
+    var legends = new (string Title, (string Name, string Code)[] Rows)[]
+    {
+        ("Booking Type", [("Self Booking", "EB"), ("Travel Desk", "TD"), ("Travel Co-Ordinator", "TC")]),
+        ("User Type", [("Travel Cordinator", "C"), ("Approver (Travel)", "A"), ("Approver (Finance)", "F"), ("Secretary", "S")]),
+        ("Approval Type", [("Approval", "A"), ("Intimation", "I")]),
+        ("Policies", [("Outside Policy", "OP"), ("Within Policy", "WP"), ("Non-Complaint Fare", "NC"), ("Complaint Fare", "CF")])
+    };
+    var guideSteps = new (string Title, string Text)[]
+    {
+        ("Download Sample Template", "Select the Corporate and download the sample Excel file containing Employee with Hierarchy, Employee, Hierarchy and Hierarchy Master sheets."),
+        ("Prepare Excel File", "Create a new .xlsx file and rename the worksheet to \"Employee\"."),
+        ("Enter Employee Data", "Use the appropriate column headers from the selected sample format and fill in the required details."),
+        ("Upload Excel File", "Select and upload the prepared Excel file."),
+        ("Validate & Preview", "Review the uploaded data and correct highlighted errors."),
+        ("Submit Upload", "Click Submit upload to complete the upload.")
+    };
+}
+<div class="ebu-card">
+    <h2 class="visually-hidden" id="stage2Title">Configure &amp; upload</h2>
+
+    @* No Group field on screen: the corporate list holds every authorized corporate and the group is taken from the chosen corporate. *@
+    <div>
+        <label class="ebu-label" for="corporateInput">Corporate <span class="ebu-req" aria-hidden="true">*</span>
+            <span id="corpLoading" class="spinner-border spinner-border-sm ms-1 d-none" role="status" aria-label="Loading"></span></label>
+        <div class="ebu-combo" id="corporateCombo"></div>
+    </div>
+    <span class="ebu-muted small" id="orgStatus"></span>
+    <div id="referenceInfo" class="ebu-reference mt-2"></div>
+    @* Kept hidden as in the source: the script still fills these. *@
+    <div class="d-none" aria-hidden="true">
+        <div id="groupInfoCol"><dl id="groupInfo"></dl></div>
+        <div id="corporateInfoCol"><dl id="corporateInfo"></dl></div>
+    </div>
+
+    <div class="ebu-section-title">Upload type</div>
+    <div class="ebu-category-grid" role="radiogroup" aria-label="Upload category" id="categoryGrid">
+        @* Hierarchy Master (HM) is not migrated (hidden in the source too); Update / Transfer types have their own pages. *@
+        @foreach (var c in ReferenceCodeHelper.Categories.Where(c => ReferenceCodeHelper.IsBulkUploadCard(c.Category)))
+        {
+            <button type="button" class="ebu-category" role="radio" aria-checked="@(c.Code == "EH" ? "true" : "false")" data-category="@c.Code" tabindex="@(c.Code == "EH" ? "0" : "-1")" title="@c.Description">
+                <span class="ebu-category-icon"><svg class="ic"><use href="#i-@c.Icon" /></svg></span>
+                <span class="ebu-category-body">
+                    <span class="ebu-category-title">@c.Title</span>
+                    <span class="ebu-category-desc">@c.Description</span>
+                </span>
+                <span class="ebu-category-check"><svg class="ic"><use href="#i-check" /></svg></span>
+            </button>
+        }
+    </div>
+
+    @* The "Required fields" strip is not shown; the script still fills these hidden elements. *@
+    <div class="d-none" aria-hidden="true">
+        <div id="categoryMandatory"></div>
+        <strong id="categorySheet"></strong><strong id="categoryIdentifier"></strong>
+    </div>
+    <ul class="d-none" id="categoryInstructions"></ul>
+
+    <div class="d-flex flex-wrap mt-3">
+        <a class="btn btn-outline-primary ebu-btn" id="downloadSample" href="#" role="button">
+            <svg class="ic"><use href="#i-download" /></svg> Download sample<span class="visually-hidden"> for <span id="sampleCorpName">the selected corporate</span></span>
+        </a>
+    </div>
+
+    <details class="ebu-codes mt-3">
+        <summary class="ebu-codes-head">
+            <span class="ebu-codes-icon"><svg class="ic"><use href="#i-info" /></svg></span>
+            <span class="ebu-codes-text">
+                <span class="ebu-codes-title">How to Upload</span>
+            </span>
+            <span class="btn btn-outline-primary btn-sm ebu-codes-btn" aria-hidden="true">
+                <span class="when-closed">View Guide <svg class="ic"><use href="#i-chevron-down" /></svg></span>
+                <span class="when-open">Hide Guide <svg class="ic"><use href="#i-chevron-up" /></svg></span>
+            </span>
+        </summary>
+        <ol class="ebu-guide">
+            @foreach (var s in guideSteps)
+            {
+                <li><span class="ebu-guide-title">@s.Title</span><span class="ebu-guide-text">@s.Text</span></li>
+            }
+        </ol>
+    </details>
+
+    <details class="ebu-codes mt-2">
+        <summary class="ebu-codes-head">
+            <span class="ebu-codes-icon"><svg class="ic"><use href="#i-book" /></svg></span>
+            <span class="ebu-codes-text">
+                <span class="ebu-codes-title">Excel Code Reference</span>
+            </span>
+            <span class="btn btn-outline-primary btn-sm ebu-codes-btn" aria-hidden="true">
+                <span class="when-closed">View Codes <svg class="ic"><use href="#i-chevron-down" /></svg></span>
+                <span class="when-open">Hide Codes <svg class="ic"><use href="#i-chevron-up" /></svg></span>
+            </span>
+        </summary>
+        <div class="ebu-codes-body">
+            @foreach (var legend in legends)
+            {
+                <table class="table ebu-legend-table">
+                    <thead><tr><th>@legend.Title</th><th class="text-end">Code</th></tr></thead>
+                    <tbody>
+                        @foreach (var row in legend.Rows)
+                        {
+                            <tr><td>@row.Name</td><td class="text-end"><span class="ebu-code">@row.Code</span></td></tr>
+                        }
+                    </tbody>
+                </table>
+            }
+        </div>
+    </details>
+
+    <partial name="_Upload" model="Model" />
+</div>

@@ -1,0 +1,122 @@
+@* Signs the user in to CBT (through /Session/SignIn, which passes each step to the CBT AppService) or takes a CBT access token
+   they already have (/Session/Start). Either way the token ends up in an HttpOnly cookie and the app opens. *@
+<style>
+    .cbt-box { max-width: 460px; margin: 60px auto; padding: 28px; font-family: Inter, system-ui, sans-serif; border: 1px solid #ddd; border-radius: 12px; background: #fff; }
+    .cbt-box h2 { margin: 0 0 6px; }
+    .cbt-box p { color: #555; margin: 0 0 18px; }
+    .cbt-box label { display: block; font-size: 13px; font-weight: 600; margin: 12px 0 4px; }
+    .cbt-box input, .cbt-box select, .cbt-box textarea { width: 100%; box-sizing: border-box; padding: 8px 10px; border: 1px solid #ccc; border-radius: 6px; font: inherit; }
+    .cbt-box button { padding: 9px 18px; margin-top: 16px; border-radius: 6px; border: 1px solid #5b4ff5; background: #5b4ff5; color: #fff; font: inherit; cursor: pointer; }
+    .cbt-box button.plain { background: #fff; color: #333; border-color: #ccc; }
+    .cbt-box .msg { margin-top: 12px; min-height: 1.2em; font-size: 14px; }
+    .cbt-box .err { color: #b00020; }
+    .cbt-box details { margin-top: 22px; font-size: 14px; color: #555; }
+    .cbt-box [hidden] { display: none; }
+</style>
+<div class="cbt-box">
+    <h2>Sign in to CBT</h2>
+    <p>Rights &amp; Policies reads and saves through the CBT service with your CBT sign-in.</p>
+
+    <form id="login">
+        <label>CBT service</label>
+        <input value="CBT @Rights_And_Polices.Models.AppConfig.CbtServiceName" readonly disabled />
+        <label>Tenant</label>
+        <input value="@Rights_And_Polices.Models.AppConfig.TenantCode" readonly disabled />
+        <label for="type">Sign in as</label>
+        <select id="type">
+            <option value="S">Staff / Admin</option>
+            <option value="E">Employee</option>
+            <option value="A">Agent</option>
+            <option value="C">Customer</option>
+        </select>
+        <label for="user">Username</label>
+        <input id="user" autocomplete="username" />
+        <label for="pass">Password</label>
+        <input id="pass" type="password" autocomplete="current-password" />
+        <button type="submit">Sign in</button>
+    </form>
+
+    <form id="choose" hidden>
+        <label for="method">Where should CBT send your code?</label>
+        <select id="method"></select>
+        <button type="submit">Send code</button>
+    </form>
+
+    <form id="code" hidden>
+        <label for="otp" id="codeLabel">Enter the code CBT sent you</label>
+        <input id="otp" autocomplete="one-time-code" inputmode="numeric" maxlength="10" />
+        <button type="submit">Verify</button>
+        <button type="button" class="plain" id="restart">Start again</button>
+    </form>
+
+    <div id="msg" class="msg"></div>
+
+    <details>
+        <summary>I already have a CBT access token</summary>
+        <textarea id="token" rows="5" style="margin-top:8px;font-family:monospace;font-size:12px" placeholder="eyJhbGciOi..."></textarea>
+        <button type="button" id="useToken">Use this token</button>
+        <button type="button" class="plain" id="out">Forget sign-in</button>
+    </details>
+</div>
+@section scripts {
+<script>
+(function () {
+    var base = '@Url.Content("~/")';
+    var names = { E: 'Email', H: 'WhatsApp', S: 'SMS', T: 'Authenticator app' };
+    var ticket = null, codeStep = 'otp';
+    function $(id) { return document.getElementById(id); }
+    function say(text, isError) { $('msg').textContent = text || ''; $('msg').className = 'msg' + (isError ? ' err' : ''); }
+    function show(id) { ['login', 'choose', 'code'].forEach(function (f) { $(f).hidden = f !== id; }); }
+    function post(path, body) {
+        return fetch(base + 'Session/' + path, {
+            method: 'POST', headers: { 'Content-Type': 'application/json', 'X-RP-Client': '1', 'Accept': 'application/json' },
+            body: JSON.stringify(body || {})
+        }).then(function (r) {
+            return r.text().then(function (t) {
+                var d = {}; try { d = JSON.parse(t); } catch (e) { }
+                if (!r.ok) throw new Error(d.error || ('Request failed (' + r.status + ')'));
+                return d;
+            });
+        });
+    }
+    // What CBT answered: signed in (open the app) or the next step it needs.
+    function next(d) {
+        if (d.ok) { say('Signed in. Opening Rights & Policies...'); window.location.href = base; return; }
+        ticket = d.ticket;
+        if (d.step === 'methodChoiceRequired') {
+            $('method').innerHTML = (d.methods || []).map(function (m) { return '<option value="' + m + '">' + (names[m] || m) + '</option>'; }).join('');
+            show('choose'); say(''); return;
+        }
+        if (d.step === 'otpRequired' || d.step === 'mfa' || d.step === 'mfaRequired') {
+            codeStep = d.step === 'otpRequired' ? 'otp' : 'mfa';
+            $('codeLabel').textContent = codeStep === 'mfa' ? 'Enter the code from your authenticator app'
+                : 'Enter the code CBT sent you' + (d.deliveredVia ? ' (sent by ' + (names[d.deliveredVia] || d.deliveredVia) + ')' : '');
+            $('otp').value = ''; show('code'); say(''); $('otp').focus(); return;
+        }
+        if (d.step === 'passwordExpired') { show('login'); say('Your CBT password has expired. Change it in CBT, then sign in here.', true); return; }
+        show('login'); say('CBT asked for a step this page does not handle (' + d.step + ').', true);
+    }
+    function fail(e) { say(e.message, true); }
+
+    $('login').onsubmit = function (ev) {
+        ev.preventDefault(); say('Signing in...');
+        post('SignIn', { step: 'login', loginType: $('type').value, username: $('user').value, password: $('pass').value })
+            .then(function (d) { $('pass').value = ''; next(d); }, fail);
+    };
+    $('choose').onsubmit = function (ev) {
+        ev.preventDefault(); say('Sending the code...');
+        post('SignIn', { step: 'choose', ticket: ticket, method: $('method').value }).then(next, fail);
+    };
+    $('code').onsubmit = function (ev) {
+        ev.preventDefault(); say('Checking the code...');
+        post('SignIn', { step: codeStep, ticket: ticket, code: $('otp').value }).then(next, fail);
+    };
+    $('restart').onclick = function () { ticket = null; show('login'); say(''); };
+    $('useToken').onclick = function () {
+        say('Checking with the CBT service...');
+        post('Start', { token: $('token').value }).then(function () { window.location.href = base; }, fail);
+    };
+    $('out').onclick = function () { post('End').then(function () { say('Signed out of this app.'); }, fail); };
+})();
+</script>
+}

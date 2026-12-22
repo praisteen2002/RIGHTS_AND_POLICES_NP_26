@@ -1,0 +1,26 @@
+/* Get and Clear, the same on every screen: Get (blue, search icon) first, then Clear (white, reset icon).
+   Markup: <button class="btn rp-get"><svg …/>Get</button> <button class="btn rp-clear"><svg …/>Clear</button>
+   Written by RP.getButton / RP.clearButton (Scripts/rp-app.js), getButton / clearButton (attribute/js/core/getClear.js),
+   and directly in Views/InviteEmployee/Index.cshtml. The selectors repeat .attr-app and .app-btn so the screens' own button rules do not win. */
+.rp-get, .btn.rp-get, .attr-app .btn.rp-get, .app-btn.rp-get,
+.rp-clear, .btn.rp-clear, .attr-app .btn.rp-clear, .app-btn.rp-clear {
+
+  /* height and padding come from the screen's own .btn, so Get and Clear line up with the fields and buttons beside them */
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  font-weight: 600; line-height: 1; white-space: nowrap;
+  cursor: pointer; text-decoration: none; box-shadow: 0 1px 2px rgba(16, 24, 40, .06);
+  transition: background-color .15s ease, border-color .15s ease, color .15s ease;
+}
+.rp-get svg, .rp-clear svg, .attr-app .btn.rp-get svg, .attr-app .btn.rp-clear svg {
+  width: 16px; height: 16px; flex-shrink: 0; margin: 0; opacity: 1;
+  fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round;
+}
+
+.rp-get, .btn.rp-get, .attr-app .btn.rp-get, .app-btn.rp-get { background: #2a4fdc; border: 1px solid #2a4fdc; color: #fff; }
+.rp-get:hover:not(:disabled), .btn.rp-get:hover:not(:disabled), .attr-app .btn.rp-get:hover:not(:disabled), .app-btn.rp-get:hover:not(:disabled) { background: #2341b8; border-color: #2341b8; color: #fff; }
+
+.rp-clear, .btn.rp-clear, .attr-app .btn.rp-clear, .app-btn.rp-clear { background: #fff; border: 1px solid #d0d5dd; color: #344054; }
+.rp-clear:hover:not(:disabled), .btn.rp-clear:hover:not(:disabled), .attr-app .btn.rp-clear:hover:not(:disabled), .app-btn.rp-clear:hover:not(:disabled) { background: #f9fafb; border-color: #98a2b3; color: #101828; }
+
+.rp-get:focus-visible, .rp-clear:focus-visible { outline: 2px solid #2a4fdc; outline-offset: 2px; }
+.rp-get:disabled, .rp-clear:disabled { opacity: .55; cursor: not-allowed; }

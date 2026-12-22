@@ -1,0 +1,28 @@
+@model EmployeeOperationsViewModel
+@* Excel upload area for Update / Transfer Employee. Elements are addressed by data-eop roles (no global IDs). *@
+<div class="ebu-section-title">Excel file</div>
+<div class="ebu-drop eop-drop" data-eop="drop" tabindex="0" role="button" aria-label="Choose an Excel workbook">
+    <input type="file" data-eop="file" accept=".xls,.xlsx,application/vnd.ms-excel,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" tabindex="-1" />
+    <div class="ebu-drop-icon"><svg class="ic"><use href="#i-file" /></svg></div>
+    <div class="ebu-drop-title">Drop Excel workbook here or <span class="ebu-link">browse</span></div>
+    <div class="ebu-muted small">.xls or .xlsx · max @Model.MaxUploadSizeMB MB</div>
+</div>
+<div class="ebu-file d-none" data-eop="file-card">
+    <div class="ebu-file-icon"><svg class="ic"><use href="#i-file" /></svg></div>
+    <div class="ebu-file-body">
+        <div class="ebu-file-name" data-eop="file-name"></div>
+        <div class="ebu-muted small" data-eop="file-meta"></div>
+    </div>
+    <div class="ebu-file-actions">
+        <button type="button" class="btn btn-light btn-sm" data-eop="replace"><svg class="ic"><use href="#i-refresh" /></svg> Replace</button>
+        <button type="button" class="btn btn-light btn-sm text-danger" data-eop="remove"><svg class="ic"><use href="#i-trash" /></svg> Remove</button>
+    </div>
+</div>
+<div class="eop-error d-none" data-eop="file-error" role="alert"><svg class="ic"><use href="#i-error" /></svg><span></span></div>
+
+<div class="ebu-card-foot eop-foot">
+    <span class="ebu-muted small me-auto" data-eop="ready-hint"></span>
+    <button type="button" class="btn btn-primary ebu-btn" data-eop="validate" disabled>
+        <span class="spinner-border spinner-border-sm d-none" aria-hidden="true"></span> Validate &amp; Preview <svg class="ic"><use href="#i-arrow-right" /></svg>
+    </button>
+</div>

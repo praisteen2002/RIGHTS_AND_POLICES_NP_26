@@ -1,0 +1,65 @@
+@* Upload progress (compact loader while the batches run) and the results, with retry of eligible failed / not-sent records. *@
+<div class="ebu-card ebu-uploading" id="progressCard" role="status" aria-live="polite">
+    <div class="ebu-uploading-main">
+        <span class="spinner-border ebu-uploading-spin" aria-hidden="true"></span>
+        <span class="ebu-uploading-text">Uploading records...</span>
+        <svg class="ic ebu-uploading-err" aria-hidden="true"><use href="#i-error" /></svg>
+        <span class="ebu-uploading-failtext">Upload failed</span>
+        <p class="ebu-context mb-0" id="progressMessage"></p>
+        <button type="button" class="btn btn-link btn-sm ebu-uploading-cancel" id="cancelUpload">Cancel</button>
+        <button type="button" class="btn btn-light btn-sm ebu-uploading-back" data-prev="4">Back to preview</button>
+    </div>
+    <h2 class="visually-hidden" id="stage5Title">Upload progress</h2>
+    @* Detailed progress, kept hidden as in the source (the script still fills it). *@
+    <div class="d-none"><span id="progressState">Waiting</span></div>
+    <div class="d-none">
+        <span id="progressBatch">Batch 0 of 0</span><span id="progressPct">0%</span>
+        <div class="progress" role="progressbar" aria-label="Upload progress" aria-valuemin="0" aria-valuemax="100" id="progressBarWrap"><div class="progress-bar" id="progressBar"></div></div>
+        <span data-prog="processed">0</span><span data-prog="remaining">0</span><span data-prog="succeeded">0</span>
+        <span data-prog="failed">0</span><span data-prog="elapsed">0s</span><span data-prog="eta">–</span>
+    </div>
+</div>
+
+<div class="ebu-card d-none" id="resultsCard">
+    <div class="ebu-card-head flex-wrap">
+        <div class="me-auto">
+            <h2 class="ebu-h2">Upload results</h2>
+            <p class="d-none" id="resultsContext"></p>
+        </div>
+        <span class="ebu-badge" id="resultsState"></span>
+    </div>
+    <div class="ebu-results-top">
+        <div class="ebu-donut" id="resultsDonut" role="img" aria-label="Success and failure summary"><span id="resultsDonutLabel">0%</span></div>
+        <div class="ebu-stats ebu-stats-5 flex-grow-1">
+            <div class="ebu-stat"><span class="ebu-stat-label">Submitted</span><span class="ebu-stat-value" data-res="total">0</span></div>
+            <div class="ebu-stat ebu-stat-ok"><span class="ebu-stat-label">Successful</span><span class="ebu-stat-value" data-res="succeeded">0</span></div>
+            <div class="ebu-stat ebu-stat-err"><span class="ebu-stat-label">Failed</span><span class="ebu-stat-value" data-res="failed">0</span></div>
+            <div class="ebu-stat ebu-stat-warn d-none"><span class="ebu-stat-label">Uncertain</span><span class="ebu-stat-value" data-res="unknown">0</span></div>
+            <div class="ebu-stat d-none"><span class="ebu-stat-label">Duration</span><span class="ebu-stat-value" data-res="duration">0s</span></div>
+        </div>
+    </div>
+    <div id="resultsNotice"></div>
+    <div class="ebu-toolbar">
+        <div class="ebu-search">
+            <svg class="ic"><use href="#i-search" /></svg>
+            <input type="search" class="form-control" id="resultsSearch" placeholder="Search results…" aria-label="Search results" />
+        </div>
+        <select class="form-select form-select-sm w-auto" id="resultsFilter" aria-label="Filter results">
+            <option value="">All outcomes</option><option value="Success">Successful</option><option value="Failed">Failed</option><option value="Unknown">Uncertain</option><option value="NotSubmitted">Not submitted</option>
+        </select>
+    </div>
+    <div class="ebu-table-wrap ebu-table-wrap-sm">
+        <table class="ebu-table">
+            <thead><tr><th>Excel row</th><th>Identifier</th><th>Name</th><th>Category</th><th>Status</th><th>Failure reason</th><th>Suggested next action</th></tr></thead>
+            <tbody id="resultsBody"></tbody>
+        </table>
+    </div>
+    <div class="ebu-pager">
+        <span class="ebu-muted small" id="resultsPagerInfo"></span>
+        <nav aria-label="Result pages"><ul class="pagination" id="resultsPager"></ul></nav>
+    </div>
+    <div class="ebu-card-foot">
+        <button type="button" class="btn btn-outline-primary ebu-btn" id="retryFailed" disabled title="Only records with a known failure (or never submitted) are retried."><svg class="ic"><use href="#i-refresh" /></svg> Retry eligible failed records</button>
+        <button type="button" class="btn btn-primary ebu-btn" id="newUpload"><svg class="ic"><use href="#i-plus" /></svg> Start new upload</button>
+    </div>
+</div>

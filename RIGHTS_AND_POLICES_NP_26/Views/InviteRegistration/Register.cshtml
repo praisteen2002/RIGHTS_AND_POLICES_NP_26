@@ -1,0 +1,429 @@
+@model Employee_Management.Controllers.RegisterViewModel
+@{
+    // Public employee registration (from the invitation e-mail). Mirrors Employee Creation (Views/EmployeeProfile/Create.cshtml): the same
+    // ep.css section cards and field markup, limited to what a self-registering employee fills. Corporate and e-mail come from the invitation
+    // (CBT validate) and are locked; CBT submit takes them from the invitation, never from this form.
+    var form = Model.State == "FORM" && Model.Link is not null;
+    ViewData["Title"] = form ? "Complete your registration" : "Registration";
+    var o = Model.Options;
+    var today = DateTime.Today.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture);
+    // The invitation's mobile number ("+91 9876543210") prefills the mobile field (editable).
+    string? invDial = null, invNumber = null;
+    if (form && !string.IsNullOrWhiteSpace(Model.Link!.MobileNo))
+    {
+        var parts = Model.Link.MobileNo.Trim().Split(' ', 2, StringSplitOptions.RemoveEmptyEntries);
+        if (parts.Length == 2 && parts[0].StartsWith("+")) { invDial = parts[0]; invNumber = new string(parts[1].Where(char.IsAsciiDigit).ToArray()); }
+        else invNumber = new string(Model.Link.MobileNo.Where(char.IsAsciiDigit).ToArray());
+    }
+    var dials = o.Countries.Where(c => !string.IsNullOrEmpty(c.Dial)).ToList();
+    string? expires = null;
+    if (form && DateTimeOffset.TryParse(Model.Link!.ExpiresAt, System.Globalization.CultureInfo.InvariantCulture,
+        System.Globalization.DateTimeStyles.AssumeUniversal, out var exp)) expires = exp.ToUniversalTime().ToString("dd MMM yyyy, HH:mm") + " UTC";
+    var (stateTitle, stateText) = Model.State switch
+    {
+        "EXPIRED" => ("This link has expired", "Your invitation link has expired. Please ask your administrator to send a new invitation."),
+        "USED" or "ALREADY_REGISTERED" => ("You are already registered", "This invitation has already been used to register. Please sign in with your email address."),
+        "CORPORATE_INACTIVE" => ("This invitation can no longer be used", "The organisation of this invitation is not active. Please contact your administrator."),
+        "UNAVAILABLE" => ("Please try again", "We could not check your invitation right now. Please open the link in your email again in a few minutes."),
+        _ => ("This link is not valid", "The link is not valid, has been replaced by a newer invitation or was withdrawn. Open the latest invitation email, or ask your administrator to send a new one.")
+    };
+    static string DialLabel(Employee_Management.Invitations.RegistrationCode c) => c.Code + "  +" + c.Dial;
+}
+<svg width="0" height="0" class="ep-sprite" aria-hidden="true" focusable="false">
+    <symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4" /><path d="M4 21a8 8 0 0 1 16 0" /></symbol>
+    <symbol id="i-mail" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2" /><path d="m3 7 9 6 9-6" /></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5" /></symbol>
+    <symbol id="i-names" viewBox="0 0 24 24"><path d="M16 3h5v5M21 3l-7 7M8 21H3v-5M3 21l7-7" /></symbol>
+    <symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" /><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18" /></symbol>
+    <symbol id="i-plane" viewBox="0 0 24 24"><path d="M10 14 3 11l1.5-1.5L12 11l5-5c1-1 3-1.5 3.5-1 .5.5 0 2.5-1 3.5l-5 5 1.5 7.5L14.5 22 11.5 15" /></symbol>
+    <symbol id="i-chev" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6" /></symbol>
+    <symbol id="i-lock" viewBox="0 0 24 24"><rect x="4" y="11" width="16" height="10" rx="2" /><path d="M8 11V7a4 4 0 0 1 8 0v4" /></symbol>
+    <symbol id="i-alert" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" /><path d="M12 7v6M12 16.5h.01" /></symbol>
+</svg>
+
+<div class="ep ir" id="ir" data-state="@Model.State" data-url-submit="@Url.Content("~/Invite/Register/Submit")" data-login-url="@Model.LoginUrl">
+    <div class="ir-head app-page">
+        <div class="app-head">
+            <div class="app-head-text">
+                <h1 class="app-title">@(form ? "Complete your registration" : "Employee registration")</h1>
+                <p class="app-sub">@(form ? "You have been invited to create your employee profile. Fill in your details and submit; your administrator's settings are applied automatically." : "Registration with the link from your invitation email.")</p>
+            </div>
+        </div>
+    </div>
+
+    @if (!form)
+    {
+        <div class="ep-shell ir-shell">
+            <section class="ep-card ir-message" data-tone="@(Model.State is "USED" or "ALREADY_REGISTERED" ? "ok" : "warn")" role="status">
+                <span class="ir-message-icon" aria-hidden="true"><svg class="ep-icon"><use href="#@(Model.State is "USED" or "ALREADY_REGISTERED" ? "i-check" : "i-alert")" /></svg></span>
+                <div>
+                    <h2 class="ir-message-title">@stateTitle</h2>
+                    <p>@(Model.State == "UNAVAILABLE" && !string.IsNullOrEmpty(Model.Message) ? Model.Message : stateText)</p>
+                    @if (!string.IsNullOrEmpty(Model.LoginUrl) && Model.State is "USED" or "ALREADY_REGISTERED")
+                    {
+                        <a class="ep-btn ep-btn-primary" href="@Model.LoginUrl">Go to sign in</a>
+                    }
+                </div>
+            </section>
+        </div>
+    }
+    else
+    {
+        var link = Model.Link!;
+        <div class="ep-shell ir-shell">
+            <div class="ep-main">
+                @* Success screen (shown by register.js after CBT saved the employee). *@
+                <section class="ep-card ir-message ir-done" data-tone="ok" data-ir-done hidden tabindex="-1" aria-labelledby="irDoneTitle">
+                    <span class="ir-message-icon" aria-hidden="true"><svg class="ep-icon"><use href="#i-check" /></svg></span>
+                    <div>
+                        <h2 class="ir-message-title" id="irDoneTitle">Registration complete</h2>
+                        <p>Thank you. Your employee profile with <strong>@link.ClientName</strong> has been created for <strong>@link.Email</strong>. Your administrator will be in touch about signing in; this invitation link cannot be used again.</p>
+                        @if (!string.IsNullOrEmpty(Model.LoginUrl))
+                        {
+                            <a class="ep-btn ep-btn-primary" href="@Model.LoginUrl">Go to sign in</a>
+                        }
+                    </div>
+                </section>
+
+                <form id="irForm" class="ep-form" method="post" action="@Url.Content("~/Invite/Register/Submit")" novalidate autocomplete="off">
+                    @Html.AntiForgeryToken()
+
+                    @* ============================ CORPORATE (from the invitation, locked) ============================ *@
+                    <section class="ep-section ep-corp-bar" id="sec-corporate" aria-label="Corporate">
+                        <div class="ep-f ep-corp-field">
+                            <label class="ep-corp-lbl" for="CorporateName">Corporate</label>
+                            <div class="ep-combo ep-corp-pick ir-locked" title="From your invitation: it cannot be changed.">
+                                <svg class="ep-corp-ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="3" width="18" height="18" rx="2" /><path d="M9 7h1M14 7h1M9 11h1M14 11h1M9 15h1M14 15h1M10 21v-3h4v3" /></svg>
+                                <input type="text" class="ep-input" id="CorporateName" value="@link.ClientName" readonly aria-readonly="true" tabindex="-1" />
+                                <svg class="ep-icon ir-lock" aria-hidden="true"><use href="#i-lock" /></svg>
+                            </div>
+                        </div>
+                        @if (o.Levels.Count > 0)
+                        {
+                            <div class="ep-corp-attrs">
+                                <div id="irAttrs" class="ir-attrs" data-field="Hierarchy">
+                                    @foreach (var lvl in o.Levels)
+                                    {
+                                        var id = "Attr_" + System.Text.RegularExpressions.Regex.Replace(lvl.LevelMasterId, "[^A-Za-z0-9_]", "_");
+                                        <div class="ep-f@(lvl.Required ? " is-req" : "")">
+                                            <label class="ep-label" for="@id">@lvl.LevelName @if (lvl.Required) { <span class="ep-req" aria-hidden="true">*</span> }</label>
+                                            <select class="ep-select" id="@id" data-attr="@lvl.LevelMasterId" data-label="@lvl.LevelName" required="@lvl.Required" aria-required="@(lvl.Required ? "true" : null)">
+                                                <option value="">Select</option>
+                                                @foreach (var v in lvl.Values) { <option value="@v.Code">@v.Name</option> }
+                                            </select>
+                                        </div>
+                                    }
+                                </div>
+                            </div>
+                        }
+                    </section>
+
+                    @* The single completion indicator: mandatory fields only, recalculated by register.js on every change. *@
+                    <section class="ep-card ep-progress" aria-label="Profile completion">
+                        <div class="ep-progress-row">
+                            <span class="ep-progress-label">Profile Completion</span>
+                            <strong class="ep-progress-pct" id="irProgressPct">0%</strong>
+                        </div>
+                        <div class="ep-progress-track" role="presentation"><div class="ep-progress-fill" id="irProgressFill"></div></div>
+                        <p class="ep-progress-text" id="irProgressText">0 of 0 required fields completed</p>
+                    </section>
+
+                    <nav class="ep-tabs" aria-label="Profile sections">
+                        <a class="ep-tab" href="#sec-employee" data-tab="sec-employee">Employee</a>
+                        <a class="ep-tab" href="#sec-contact" data-tab="sec-contact">Contact</a>
+                        <a class="ep-tab" href="#sec-address" data-tab="sec-address">Address</a>
+                        <a class="ep-tab" href="#sec-names" data-tab="sec-names">Travel Names</a>
+                        <a class="ep-tab" href="#sec-prefs" data-tab="sec-prefs">Preferences</a>
+                    </nav>
+
+                    <div class="ep-banner" role="note">
+                        <span class="ep-banner-text">Invitation for <strong>@link.Email</strong>@(expires is null ? "" : ", valid until " + expires). Corporate and email come from your invitation and cannot be changed.</span>
+                    </div>
+                    @if (Model.OptionsMissing)
+                    {
+                        <div class="ep-banner" data-tone="err" role="alert"><span class="ep-banner-text">Some lists could not be loaded. You can still fill in the form; if saving fails, open the link again in a few minutes.</span></div>
+                    }
+                    <noscript><div class="ep-banner" data-tone="err"><span class="ep-banner-text">This form needs JavaScript. Please enable it and reload the page.</span></div></noscript>
+                    <div class="ep-banner" data-tone="err" id="irError" role="alert" hidden><span class="ep-banner-text" id="irErrorText"></span></div>
+
+                    @* ============================ EMPLOYEE DETAILS ============================ *@
+                    <details class="ep-section ep-card" id="sec-employee" data-sec open>
+                        <summary>
+                            <span class="ep-sec-icon"><svg class="ep-icon"><use href="#i-user" /></svg></span>
+                            <span class="ep-sec-titles"><h2 class="ep-sec-title">Employee details</h2></span>
+                            <span class="ep-sec-status"></span>
+                            <svg class="ep-icon ep-chev"><use href="#i-chev" /></svg>
+                        </summary>
+                        <div class="ep-sec-body ep-grid">
+                            @* Book type: chosen by the administrator on Invite Employee, read-only here. The radios have no name, so the form never
+                               sends them; CBT gives the new employee the invitation's book type whatever the request says. *@
+                            @{
+                                var book = (link.BookingType ?? "").Trim().ToUpperInvariant();
+                                var bookTypes = new (string Code, string Label)[] { ("EB", "Self booking"), ("TD", "Travel desk"), ("TC", "Travel co-ordinator") };
+                            }
+                            <div class="ep-f s12 ir-book">
+                                <span class="ep-label" id="irBookTypeLabel">Book type <svg class="ep-icon ir-lock-inline" aria-hidden="true"><use href="#i-lock" /></svg></span>
+                                <div class="ep-seg ep-seg-lg ir-seg-locked" role="radiogroup" aria-labelledby="irBookTypeLabel" aria-readonly="true" aria-disabled="true"
+                                     title="Set by your administrator in the invitation: it cannot be changed.">
+                                    @foreach (var b in bookTypes)
+                                    {
+                                        <label><input type="radio" value="@b.Code" checked="@(book == b.Code)" disabled tabindex="-1" /><span>@b.Label</span></label>
+                                    }
+                                </div>
+                                @if (!bookTypes.Any(b => b.Code == book))
+                                {
+                                    <p class="ep-hint">Your administrator will set the book type.</p>
+                                }
+                            </div>
+                            <div class="ep-f">
+                                <label class="ep-label" for="Email">Email <svg class="ep-icon ir-lock-inline" aria-hidden="true"><use href="#i-lock" /></svg></label>
+                                <input class="ep-input" type="email" id="Email" value="@link.Email" readonly aria-readonly="true" aria-describedby="EmailHint" tabindex="-1" />
+                                <p class="ep-hint" id="EmailHint">Your login ID, from your invitation. It cannot be changed here.</p>
+                            </div>
+                            <div class="ep-f is-req">
+                                <label class="ep-label" for="Title">Title <span class="ep-req" aria-hidden="true">*</span></label>
+                                <select class="ep-select" id="Title" name="Title" required aria-required="true">
+                                    <option value="">Select</option>
+                                    @foreach (var t in o.Titles) { <option value="@t.Code">@t.Name</option> }
+                                </select>
+                            </div>
+                            <div class="ep-f is-req">
+                                <label class="ep-label" for="FirstName">First name <span class="ep-req" aria-hidden="true">*</span></label>
+                                <input class="ep-input" id="FirstName" name="FirstName" data-name-case required aria-required="true" maxlength="30" autocomplete="given-name"
+                                       pattern="[A-Za-z][A-Za-z .'\-]*" data-msg-pattern="Use letters only (spaces, dot, apostrophe and hyphen are allowed)." />
+                            </div>
+                            <div class="ep-f is-req">
+                                <label class="ep-label" for="LastName">Last name <span class="ep-req" aria-hidden="true">*</span></label>
+                                <input class="ep-input" id="LastName" name="LastName" data-name-case required aria-required="true" maxlength="30" autocomplete="family-name"
+                                       pattern="[A-Za-z][A-Za-z .'\-]*" data-msg-pattern="Use letters only (spaces, dot, apostrophe and hyphen are allowed)." />
+                            </div>
+                            <div class="ep-f is-req">
+                                <label class="ep-label" for="Gender">Gender <span class="ep-req" aria-hidden="true">*</span></label>
+                                <select class="ep-select" id="Gender" name="Gender" required aria-required="true">
+                                    <option value="">Select</option>
+                                    @foreach (var g in o.Genders) { <option value="@g.Code">@g.Name</option> }
+                                </select>
+                            </div>
+                            <div class="ep-f is-req">
+                                <label class="ep-label" for="DateOfBirth">Date of birth <span class="ep-req" aria-hidden="true">*</span></label>
+                                <input class="ep-input" type="date" id="DateOfBirth" name="DateOfBirth" min="1900-01-01" max="@today" required aria-required="true" data-date="past" />
+                            </div>
+                            <div class="ep-f is-req">
+                                <label class="ep-label" for="Nationality">Nationality <span class="ep-req" aria-hidden="true">*</span></label>
+                                <select class="ep-select" id="Nationality" name="Nationality" required aria-required="true">
+                                    <option value="">Select</option>
+                                    @foreach (var c in o.Countries) { <option value="@c.Code" selected="@(c.Code == "IN")">@c.Name</option> }
+                                </select>
+                            </div>
+                            <div class="ep-f is-req">
+                                <label class="ep-label" for="PassengerType">Passenger type <span class="ep-req" aria-hidden="true">*</span></label>
+                                <select class="ep-select" id="PassengerType" name="PassengerType" required aria-required="true">
+                                    @foreach (var p in o.PassengerTypes) { <option value="@p.Code">@p.Name</option> }
+                                </select>
+                            </div>
+                            <div class="ep-f is-req">
+                                <label class="ep-label" for="EmployeeCode">Employee code <span class="ep-req" aria-hidden="true">*</span></label>
+                                <input class="ep-input" id="EmployeeCode" name="EmployeeCode" required aria-required="true" maxlength="15"
+                                       pattern="[A-Za-z0-9][A-Za-z0-9 ._/\-]*" data-msg-pattern="Use letters, numbers, space, dot, slash, hyphen or underscore." />
+                                <p class="ep-hint">Your employee ID in your organisation.</p>
+                            </div>
+                            <div class="ep-f">
+                                <label class="ep-label" for="DateOfJoining">Date of joining</label>
+                                <input class="ep-input" type="date" id="DateOfJoining" name="DateOfJoining" min="1950-01-01" max="@today" data-date="past"
+                                       data-after="DateOfBirth" data-msg-after="Date of joining must be after the date of birth." />
+                            </div>
+                        </div>
+                    </details>
+
+                    @* ============================ CONTACT INFORMATION ============================ *@
+                    <details class="ep-section ep-card" id="sec-contact" data-sec open>
+                        <summary>
+                            <span class="ep-sec-icon"><svg class="ep-icon"><use href="#i-mail" /></svg></span>
+                            <span class="ep-sec-titles"><h2 class="ep-sec-title">Contact information</h2></span>
+                            <span class="ep-sec-status"></span>
+                            <svg class="ep-icon ep-chev"><use href="#i-chev" /></svg>
+                        </summary>
+                        <div class="ep-sec-body ep-grid">
+                            <div class="ep-f">
+                                <label class="ep-label" for="AlternateEmail">Personal / alternate email</label>
+                                <input class="ep-input" type="email" id="AlternateEmail" name="AlternateEmail" maxlength="100" inputmode="email" data-not-same-text="Email"
+                                       data-msg-not-same="Use a different address from your login email." />
+                            </div>
+                            <div class="ep-f">
+                                <label class="ep-label" for="MobileNumber">Mobile number</label>
+                                <div class="ep-phone">
+                                    <select class="ep-select" name="MobileCountryCode" id="MobileCountryCode" aria-label="Country calling code" data-novalidate>
+                                        @foreach (var c in dials) { var v = "+" + c.Dial; <option value="@v" selected="@(v == (invDial ?? "+91") && (c.Code == "IN" || v != "+91"))">@DialLabel(c)</option> }
+                                    </select>
+                                    <input class="ep-input" type="tel" id="MobileNumber" name="MobileNumber" value="@invNumber" maxlength="12" inputmode="numeric" autocomplete="tel-national"
+                                           pattern="[0-9]{6,12}" data-msg-pattern="Enter 6–12 digits without spaces or the country code." />
+                                </div>
+                            </div>
+                            <div class="ep-f">
+                                <label class="ep-label" for="OfficeContactNumber">Office contact number</label>
+                                <input class="ep-input" type="tel" id="OfficeContactNumber" name="OfficeContactNumber" maxlength="15" inputmode="numeric"
+                                       pattern="[0-9]{1,15}" data-msg-pattern="Use digits only (max 15)." />
+                            </div>
+                            <div class="ep-subhead">Emergency contact</div>
+                            <div class="ep-f">
+                                <label class="ep-label" for="EmergencyName">Emergency contact name</label>
+                                <input class="ep-input" id="EmergencyName" name="EmergencyName" data-name-case maxlength="100"
+                                       pattern="[A-Za-z][A-Za-z .'\-]*" data-msg-pattern="Use letters only (spaces, dot, apostrophe and hyphen are allowed)." />
+                            </div>
+                            <div class="ep-f">
+                                <label class="ep-label" for="EmergencyRelationship">Relationship</label>
+                                <select class="ep-select" id="EmergencyRelationship" name="EmergencyRelationship">
+                                    <option value="">Select</option>
+                                    @foreach (var rel in new[] { "Spouse", "Parent", "Sibling", "Child", "Friend", "Other" }) { <option value="@rel">@rel</option> }
+                                </select>
+                            </div>
+                            <div class="ep-f">
+                                <label class="ep-label" for="EmergencyPhone">Emergency phone</label>
+                                <div class="ep-phone">
+                                    <select class="ep-select" name="EmergencyCountryCode" id="EmergencyCountryCode" aria-label="Emergency phone country calling code" data-novalidate>
+                                        @foreach (var c in dials) { var v = "+" + c.Dial; <option value="@v" selected="@(v == "+91" && c.Code == "IN")">@DialLabel(c)</option> }
+                                    </select>
+                                    <input class="ep-input" type="tel" id="EmergencyPhone" name="EmergencyPhone" maxlength="12" inputmode="numeric"
+                                           pattern="[0-9]{6,12}" data-msg-pattern="Enter 6–12 digits without spaces or the country code."
+                                           data-not-same="MobileNumber" data-msg-not-same="Use a different number from your own mobile." />
+                                </div>
+                            </div>
+                        </div>
+                    </details>
+
+                    @* ============================ ADDRESS ============================ *@
+                    <details class="ep-section ep-card" id="sec-address" data-sec open>
+                        <summary>
+                            <span class="ep-sec-icon"><svg class="ep-icon"><use href="#i-globe" /></svg></span>
+                            <span class="ep-sec-titles"><h2 class="ep-sec-title">Employee address details</h2></span>
+                            <span class="ep-sec-status"></span>
+                            <svg class="ep-icon ep-chev"><use href="#i-chev" /></svg>
+                        </summary>
+                        <div class="ep-sec-body ep-grid" id="irAddress" data-states="@System.Text.Json.JsonSerializer.Serialize(Model.States)">
+                            <div class="ep-f s8 is-req">
+                                <label class="ep-label" for="AddressLine1">Address line 1 <span class="ep-req" aria-hidden="true">*</span></label>
+                                <input class="ep-input" id="AddressLine1" name="AddressLine1" maxlength="100" required aria-required="true" autocomplete="address-line1" />
+                            </div>
+                            <div class="ep-f">
+                                <label class="ep-label" for="AddressLandmark">Landmark</label>
+                                <input class="ep-input" id="AddressLandmark" name="AddressLandmark" maxlength="100" />
+                            </div>
+                            <div class="ep-f is-req">
+                                <label class="ep-label" for="AddressCity">City <span class="ep-req" aria-hidden="true">*</span></label>
+                                <input class="ep-input" id="AddressCity" name="AddressCity" maxlength="60" required aria-required="true" autocomplete="address-level2"
+                                       pattern="[A-Za-z][A-Za-z .'\-]*" data-msg-pattern="Use letters only." />
+                            </div>
+                            <div class="ep-f is-req">
+                                <label class="ep-label" for="AddressCountry">Country <span class="ep-req" aria-hidden="true">*</span></label>
+                                <select class="ep-select" id="AddressCountry" name="AddressCountry" required aria-required="true">
+                                    <option value="">Select</option>
+                                    @foreach (var c in o.Countries) { <option value="@c.Code" selected="@(c.Code == "IN")">@c.Name</option> }
+                                </select>
+                            </div>
+                            <div class="ep-f is-req">
+                                <label class="ep-label" for="AddressStateSelect">State <span class="ep-req" aria-hidden="true">*</span></label>
+                                <select class="ep-select" id="AddressStateSelect" name="AddressState" required aria-required="true" data-label="State">
+                                    <option value="">Select</option>
+                                </select>
+                                <input class="ep-input" id="AddressStateText" name="AddressState" maxlength="60" required aria-required="true" data-label="State" hidden disabled />
+                            </div>
+                            <div class="ep-f is-req">
+                                <label class="ep-label" for="AddressPin">PIN code <span class="ep-req" aria-hidden="true">*</span></label>
+                                <input class="ep-input" id="AddressPin" name="AddressPin" maxlength="10" required aria-required="true" autocomplete="postal-code"
+                                       data-pin-in="[1-9][0-9]{5}" data-pin-other="[A-Za-z0-9 \-]{3,10}" />
+                            </div>
+                            <div class="ep-f s8 is-req" data-field="AddressType">
+                                <span class="ep-label" id="AddressTypeLabel">Address type <span class="ep-req" aria-hidden="true">*</span></span>
+                                <div class="ep-seg" role="radiogroup" aria-labelledby="AddressTypeLabel">
+                                    <label><input type="radio" name="AddressType" value="HOME" required data-label="Address type" /><span>Home</span></label>
+                                    <label><input type="radio" name="AddressType" value="BUSINESS" required data-label="Address type" /><span>Business</span></label>
+                                </div>
+                            </div>
+                        </div>
+                    </details>
+
+                    @* ============================ NAME CONFIRMATION FOR TRAVEL ============================ *@
+                    <details class="ep-section ep-card" id="sec-names" data-sec open>
+                        <summary>
+                            <span class="ep-sec-icon"><svg class="ep-icon"><use href="#i-names" /></svg></span>
+                            <span class="ep-sec-titles"><h2 class="ep-sec-title">Name confirmation for travel</h2></span>
+                            <span class="ep-sec-status"></span>
+                            <svg class="ep-icon ep-chev"><use href="#i-chev" /></svg>
+                        </summary>
+                        <div class="ep-sec-body ep-grid">
+                            <div class="ep-f s12" data-field="NameConfirmationType">
+                                <span class="ep-label" id="NcTypeLabel">Confirm name as per</span>
+                                <div class="ep-seg" role="radiogroup" aria-labelledby="NcTypeLabel">
+                                    <label><input type="radio" name="NameConfirmationType" value="Domestic" data-label="Name source" /><span>Domestic name (Government ID)</span></label>
+                                    <label><input type="radio" name="NameConfirmationType" value="International" data-label="Name source" /><span>International name (Passport)</span></label>
+                                </div>
+                            </div>
+                            <div class="ep-nc-row">
+                                <div class="ep-f">
+                                    <label class="ep-label" for="NcTitle">Title</label>
+                                    <select class="ep-select" id="NcTitle" name="NcTitle">
+                                        <option value="">Select</option>
+                                        @foreach (var t in o.Titles) { <option value="@t.Code">@t.Name</option> }
+                                    </select>
+                                </div>
+                                <div class="ep-f">
+                                    <label class="ep-label" for="NcFirstName">First name</label>
+                                    <input class="ep-input" id="NcFirstName" name="NcFirstName" maxlength="30" pattern="[A-Za-z][A-Za-z .'\-]*" data-msg-pattern="Use letters only." />
+                                </div>
+                                <div class="ep-f">
+                                    <label class="ep-label" for="NcLastName">Last name</label>
+                                    <input class="ep-input" id="NcLastName" name="NcLastName" maxlength="30" pattern="[A-Za-z][A-Za-z .'\-]*" data-msg-pattern="Use letters only." />
+                                </div>
+                            </div>
+                        </div>
+                    </details>
+
+                    @* ============================ TRAVEL PREFERENCES ============================ *@
+                    <details class="ep-section ep-card" id="sec-prefs" data-sec data-optional-text="Optional">
+                        <summary>
+                            <span class="ep-sec-icon"><svg class="ep-icon"><use href="#i-plane" /></svg></span>
+                            <span class="ep-sec-titles"><h2 class="ep-sec-title">Travel preferences</h2></span>
+                            <span class="ep-sec-status"></span>
+                            <svg class="ep-icon ep-chev"><use href="#i-chev" /></svg>
+                        </summary>
+                        <div class="ep-sec-body ep-grid">
+                            <div class="ep-f s4">
+                                <label class="ep-label" for="MealPreference">Meal preference</label>
+                                <select class="ep-select" id="MealPreference" name="MealPreference">
+                                    <option value="">Select</option>
+                                    <option value="VEG">Veg</option>
+                                    <option value="NVEG">Non-veg</option>
+                                </select>
+                            </div>
+                            <div class="ep-f s4">
+                                <span class="ep-label">Assistance</span>
+                                <div class="ep-checks"><label class="ep-check"><input type="checkbox" name="Wheelchair" value="true" /> Wheelchair (WCHR)</label></div>
+                            </div>
+                            <div class="ep-f s12">
+                                <span class="ep-label">Seat preference / priority</span>
+                                <div class="ep-grid">
+                                    @foreach (var (seat, label) in new[] { ("SeatWindow", "Window"), ("SeatMiddle", "Middle"), ("SeatAisle", "Aisle") })
+                                    {
+                                        <div class="ep-f s4">
+                                            <label class="ep-check"><input type="checkbox" id="@seat" name="@seat" value="true" /> @label</label>
+                                            <select class="ep-select ep-mt6" name="@(seat)Priority" aria-label="@label seat priority" data-enable-if="@seat" disabled>
+                                                <option value="">Priority</option><option value="P1">Priority 1</option><option value="P2">Priority 2</option><option value="P3">Priority 3</option>
+                                            </select>
+                                        </div>
+                                    }
+                                </div>
+                            </div>
+                        </div>
+                    </details>
+
+                    <div class="ep-bar-wrap">
+                        <div class="ep-actions">
+                            <div class="ep-actions-status" id="irStatus" aria-live="polite"></div>
+                            <button type="submit" class="ep-btn ep-btn-primary" id="irSave"><span class="ep-spin"></span>Submit registration</button>
+                        </div>
+                    </div>
+                </form>
+            </div>
+        </div>
+    }
+</div>

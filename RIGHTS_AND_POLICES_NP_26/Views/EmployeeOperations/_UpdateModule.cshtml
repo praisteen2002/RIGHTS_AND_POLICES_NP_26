@@ -1,0 +1,49 @@
+@model EmployeeOperationsViewModel
+@* Update Employee (legacy UT mode, Update): Configure & Upload. Default type Employee With Hierarchy (legacy). *@
+@{
+    // The legacy Update Type options, in the legacy order (Product Wise Approver is a Bulk Upload type only).
+    var types = new (string Code, string Title, string Desc, string Icon)[]
+    {
+        ("EH", "Employee With Hierarchy", "Employee details with hierarchy.", "diagram"),
+        ("E", "Employee Only", "Update existing employee details.", "person"),
+        ("H", "Hierarchy Only", "Change hierarchy only.", "sitemap"),
+        ("S", "Active/Inactive, Allow Login", "Status and login access.", "shield"),
+        ("HWA", "Hierarchy Wise Approver", "Approvers per hierarchy level.", "layers")
+    };
+}
+<section class="eop" data-eop-module="update" aria-label="Update Employee">
+    <partial name="_ModuleStepper" />
+    <div class="ebu-card eop-card">
+        @* No Group field: the corporate is searched by name (any group, through CBT, js/corp-search.js); its group comes with it. *@
+        <div>
+            <label class="ebu-label" for="ueCorporate">Corporate <span class="ebu-req" aria-hidden="true">*</span></label>
+            <div data-eop="corp-search" data-input-id="ueCorporate" data-url="@Url.Content("~/EmployeeOperations/SearchCorporates")"></div>
+        </div>
+        <div class="eop-corp-info d-none" data-eop="corp-info"></div>
+
+        <div class="ebu-section-title">Update type</div>
+        <div class="ebu-category-grid eop-types eop-types-5" role="radiogroup" aria-label="Update type" data-eop="types">
+            @foreach (var t in types)
+            {
+                <button type="button" class="ebu-category" role="radio" aria-checked="@(t.Code == "EH" ? "true" : "false")" tabindex="@(t.Code == "EH" ? "0" : "-1")" data-type="@t.Code" title="@t.Desc">
+                    <span class="ebu-category-icon"><svg class="ic"><use href="#i-@t.Icon" /></svg></span>
+                    <span class="ebu-category-body"><span class="ebu-category-title">@t.Title</span><span class="ebu-category-desc">@t.Desc</span></span>
+                    <span class="ebu-category-check"><svg class="ic"><use href="#i-check" /></svg></span>
+                </button>
+            }
+        </div>
+
+        @* The "Required fields" strip is not shown (as on Employee Bulk Upload); the script still fills these hidden elements. *@
+        <div class="d-none" aria-hidden="true">
+            <span class="ebu-required-label">Required fields</span>
+            <div class="ebu-chips" data-eop="required"></div>
+            <span class="ebu-hint ms-auto">Worksheet: <strong data-eop="sheet"></strong></span>
+        </div>
+
+        <div class="eop-actions">
+            <button type="button" class="btn btn-outline-primary ebu-btn" data-eop="sample" disabled><svg class="ic"><use href="#i-download" /></svg> Download sample</button>
+        </div>
+        <partial name="_ModuleGuide" model="@("update")" />
+        <partial name="_ModuleUpload" model="Model" />
+    </div>
+</section>

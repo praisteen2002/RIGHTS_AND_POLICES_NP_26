@@ -1,0 +1,13 @@
+@model EmployeeOperationsViewModel
+@*
+    The shared upload wizard (ebu-wizard.js). On Employee Bulk Upload it holds all three steps; on Update / Transfer Employee the module
+    card is step 1 and this wizard (Validate & Preview, Results) is shown once their workbook has been validated.
+*@
+<partial name="_Stepper" />
+<div id="globalAlert" class="ebu-alert d-none" role="alert"></div>
+@if (Model.Page == "BulkUpload")
+{
+    <section class="ebu-stage" data-stage="2" aria-labelledby="stage2Title"><partial name="_UploadType" model="Model" /></section>
+}
+<section class="ebu-stage d-none" data-stage="4" aria-labelledby="stage4Title"><partial name="_Preview" /></section>
+<section class="ebu-stage d-none" data-stage="5" aria-labelledby="stage5Title"><partial name="_Results" /></section>

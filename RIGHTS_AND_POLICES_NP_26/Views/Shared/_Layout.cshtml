@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>@ViewBag.Title</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="anonymous" />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+    <link href="@Url.Content("~/Content/rp.css")?v=90" rel="stylesheet" />
+    <link href="@Url.Content("~/Content/rp-hierarchy.css")?v=9" rel="stylesheet" />
+    <link href="@Url.Content("~/Content/rp-hierarchy-config.css")?v=2" rel="stylesheet" />
+    <link href="@Url.Content("~/attribute/attribute.css")?v=19" rel="stylesheet" />
+    @* The header shared by all three modules (top bar + title row); last, so it decides the header. *@
+    <link href="@Url.Content("~/css/rp-header.css")?v=2" rel="stylesheet" />
+    <link href="@Url.Content("~/css/rp-row-actions.css")?v=2" rel="stylesheet" />
+    <link href="@Url.Content("~/css/rp-get-clear.css")?v=2" rel="stylesheet" />
+    <script>
+        // Apply the saved theme before first paint to avoid a flash.
+        (function () { try { var t = localStorage.getItem('rp-theme'); if (t) document.documentElement.setAttribute('data-theme', t); } catch (e) { } })();
+    </script>
+</head>
+<body>
+    @RenderBody()
+    @RenderSection("scripts", required: false)
+</body>
+</html>

@@ -1,0 +1,728 @@
+﻿@model Employee_Management.Models.EmployeeProfile.EmployeeProfileViewModel
+@*S{*@
+@using Employee_Management.Infrastructure
+@{
+    // One reusable form: Create mode (new profile) and Edit mode (existing employee, Model.EmployeeId set).
+    var edit = Model.IsEdit;
+    ViewData["Title"] = edit ? "Edit Employee Profile" : "New Employee Profile";
+
+}
+@functions {
+    // Small rendering helpers. Razor HTML-encodes every @value automatically.
+    static bool Is(string? current, string option) => string.Equals(current, option, System.StringComparison.OrdinalIgnoreCase);
+    static string? Iso(System.DateTime? d) { return d.HasValue ? d.Value.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture) : null; }
+}
+@section styles { <link rel="stylesheet" href="~/employee-profile/ep.css" asp-append-version="true" /> }
+@section scripts { <script src="~/employee-profile/ep.js" asp-append-version="true" defer></script><script src="~/employee-profile/ep-people.js" asp-append-version="true" defer></script><script src="~/employee-profile/ep-approvers.js" asp-append-version="true" defer></script><script src="~/employee-profile/ep-coordinator.js" asp-append-version="true" defer></script> }
+@*}S*@
+<svg width="0" height="0" class="ep-sprite" aria-hidden="true" focusable="false">
+    <symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4" /><path d="M4 21a8 8 0 0 1 16 0" /></symbol>
+    <symbol id="i-mail" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2" /><path d="m3 7 9 6 9-6" /></symbol>
+    <symbol id="i-brief" viewBox="0 0 24 24"><rect x="3" y="7" width="18" height="13" rx="2" /><path d="M9 7V5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2M3 13h18" /></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5" /></symbol>
+    <symbol id="i-names" viewBox="0 0 24 24"><path d="M16 3h5v5M21 3l-7 7M8 21H3v-5M3 21l7-7" /></symbol>
+    <symbol id="i-book" viewBox="0 0 24 24"><path d="M5 3h12a2 2 0 0 1 2 2v16H7a2 2 0 0 1-2-2z" /><circle cx="12" cy="10" r="3" /><path d="M9 16h6" /></symbol>
+    <symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" /><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18" /></symbol>
+    <symbol id="i-plane" viewBox="0 0 24 24"><path d="M10 14 3 11l1.5-1.5L12 11l5-5c1-1 3-1.5 3.5-1 .5.5 0 2.5-1 3.5l-5 5 1.5 7.5L14.5 22 11.5 15" /></symbol>
+    <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6z" /><path d="m9 12 2 2 4-4" /></symbol>
+    <symbol id="i-chev" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6" /></symbol>
+    <symbol id="i-up" viewBox="0 0 24 24"><path d="M12 16V4M7 9l5-5 5 5M4 20h16" /></symbol>
+    <symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12" /></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" /></symbol>
+    <symbol id="i-expand" viewBox="0 0 24 24"><path d="m7 15 5 5 5-5M7 9l5-5 5 5" /></symbol>
+    <symbol id="i-arrow-up" viewBox="0 0 24 24"><path d="M12 19V5M5 12l7-7 7 7" /></symbol>
+    <symbol id="i-arrow-down" viewBox="0 0 24 24"><path d="M12 5v14M19 12l-7 7-7-7" /></symbol>
+    <symbol id="i-trash" viewBox="0 0 24 24"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14" /></symbol>
+    <symbol id="i-layers" viewBox="0 0 24 24"><path d="m12 2 10 5-10 5L2 7z" /><path d="m2 17 10 5 10-5" /><path d="m2 12 10 5 10-5" /></symbol>
+    <symbol id="i-bed" viewBox="0 0 24 24"><path d="M2 20V6M2 16h20v4M2 12h20v4M6 12V9a2 2 0 0 1 2-2h3v5M22 12v-1a4 4 0 0 0-4-4h-4" /></symbol>
+    <symbol id="i-target" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" /><circle cx="12" cy="12" r="4" /></symbol>
+    <symbol id="i-doc" viewBox="0 0 24 24"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z" /><path d="M14 3v5h5M9 13h6M9 17h6" /></symbol>
+    <symbol id="i-card" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2" /><path d="M3 10h18M7 15h4" /></symbol>
+    <symbol id="i-clip" viewBox="0 0 24 24"><path d="m20 11.5-8.2 8.2a5 5 0 0 1-7.1-7.1l8.5-8.5a3.3 3.3 0 0 1 4.7 4.7l-8.5 8.5a1.7 1.7 0 0 1-2.4-2.4l7.8-7.8" /></symbol>
+    <symbol id="i-landing" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M2.5 19h19v2h-19zM9.680 13.270l4.350 1.160 5.310 1.420c.8.21 1.620-.260 1.840-1.060.21-.8-.260-1.620-1.060-1.840l-5.310-1.420-2.760-9.020L10.120 2v8.280L5.150 8.950l-.930-2.320-1.450-.390v5.170l1.600.430z" /></symbol>
+    <symbol id="i-hash" viewBox="0 0 24 24"><path d="M9 4v16M15 4v16M4 9h16M4 15h16" /></symbol>
+    <symbol id="i-cal" viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="16" rx="1.5" /><path d="M4 9.5h16M8 2.5V5M16 2.5V5" /><path d="M13.5 14.5h2.5V17h-2.5z" fill="currentColor" /></symbol>
+    <symbol id="i-badge" viewBox="0 0 24 24"><path d="M10 7H4a1 1 0 0 0-1 1v11a1 1 0 0 0 1 1h16a1 1 0 0 0 1-1V8a1 1 0 0 0-1-1h-6" /><rect x="10" y="3.5" width="4" height="6" rx=".5" /><circle cx="8.8" cy="13" r="1.2" /><path d="M6.5 17c.3-1 1.200-1.500 2.300-1.500s2 .5 2.300 1.500M14 13h4M14 16.500h4" /></symbol>
+    <symbol id="i-edit" viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16z" /><path d="m13.5 6.5 4 4" /></symbol>
+</svg>
+
+<div class="ep" id="ep"
+     data-url-check-email="@Url.Action("CheckEmail", "EmployeeProfile")"
+     data-url-check-code="@Url.Action("CheckEmployeeCode", "EmployeeProfile")"
+     data-url-lookup="@Url.Action("Lookup", "EmployeeProfile")"
+     data-url-corporates="@Url.Action("Corporates", "EmployeeProfile")"
+     data-url-attributes="@Url.Action("CorporateAttributes", "EmployeeProfile")"
+     data-url-upload="@Url.Action("UploadDocument", "EmployeeProfile")"
+     data-url-document="@Url.Action("Document", "EmployeeProfile")"
+     data-url-partial="@Url.Action("Partial", "EmployeeProfile")"
+     data-url-countries="@Url.Content("~/employee-profile/countries.json")"
+     data-url-people="@Url.Action("Index", "Employees")"
+     data-cancel-url="@Url.Action("Index", "Employees")"
+     data-draft-key="@Model.DraftScopeKey"
+     data-has-server-draft="@(Model.DraftId.HasValue ? "true" : "false")"
+     data-mode="@(edit ? "edit" : "create")"
+     data-employee-id="@Model.EmployeeId"
+     data-flash="@TempData["EP_Message"]"
+     data-server-errors="@Model.ServerErrorsJson">
+
+    <header class="ep-top">
+        @* The breadcrumb is shown once, in the application top bar (from ViewData["Title"]). *@
+        <div class="ep-top-titles">
+            <h1 class="ep-title">
+                @(edit ? "Edit Employee Profile" : "Create Employee Profile")
+                <span class="ep-mode" data-mode="@(edit ? "edit" : "create")">@(edit ? "Edit Mode" : "Create Mode")</span>
+            </h1>
+        </div>
+
+        <div class="ep-top-tools">
+            <span class="ep-autosave" id="epAutosave" aria-live="polite">Not saved yet</span>
+            <button type="button" class="ep-toggle-chip" data-focus-mode aria-pressed="false" title="Show only mandatory fields — fastest for bulk entry">
+                <svg class="ep-icon"><use href="#i-target" /></svg>Required only
+            </button>
+            <button type="button" class="ep-btn ep-btn-ghost ep-btn-sm" data-expand aria-expanded="false">
+                <svg class="ep-icon"><use href="#i-expand" /></svg><span>Expand all</span>
+            </button>
+            @await Html.PartialAsync("~/Views/EmployeeManagementShared/_EmployeeTabs.cshtml", Model.CorporateId ?? "")
+        </div>
+    </header>
+
+    <div class="ep-shell">
+        <div class="ep-main">
+            @* The form starts here (not below the tabs) so the Corporate selection, a field of the form, can sit above Profile Completion. *@
+            <form id="epForm" class="ep-form" method="post" action="@Url.Action(edit ? "Update" : "Create", "EmployeeProfile")" novalidate autocomplete="off">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="SubmissionId" value="@Model.SubmissionId" />
+                <input type="hidden" name="Mode" value="save" />
+                @if (edit)
+                {
+                    <input type="hidden" name="EmployeeId" id="EmployeeId" value="@Model.EmployeeId" />
+                    <input type="hidden" name="RowVersion" value="@Model.RowVersion" />
+                }
+                else
+                {
+                    <input type="hidden" name="DraftId" id="DraftId" value="@Model.DraftId" />
+                }
+
+                @* ============================ CORPORATE SELECTION ============================
+                   Always shown at the top (not a collapsible section, and not one of the section tabs): everything below depends on it. *@
+                @* Styled like the console's Corporate picker (small CORPORATE label, building icon, chevron); no card. *@
+                <section class="ep-section ep-corp-bar" id="sec-corporate" data-sec aria-label="Corporate">
+                    <div class="ep-f ep-corp-field is-req">
+                        <label class="ep-corp-lbl" for="CorporateSearch">Corporate <span class="ep-req" aria-hidden="true">*</span></label>
+                        @* data-combo="list": the user's corporates are loaded once with the page (EmployeeProfile/Corporates) and filtered locally. *@
+                        <div class="ep-combo ep-corp-pick" id="epCorpCombo" data-combo="list" data-source="corporates"
+                             title="@(edit ? "The corporate cannot be changed after the profile is created." : Model.CorporateLocked ? "Your login is linked to this corporate." : "Choose a corporate")">
+                            <svg class="ep-corp-ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="2" /><path d="M9 7h1M14 7h1M9 11h1M14 11h1M9 15h1M14 15h1M10 21v-3h4v3" /></svg>
+                            <input type="text" class="ep-input" id="CorporateSearch" data-combo-input data-label="Corporate" required aria-required="true"
+                                   placeholder="Select corporate" value="@Model.CorporateName" readonly="@(Model.CorporateLocked || edit)" />
+                            @if (!(Model.CorporateLocked || edit))
+                            {
+                                <button type="button" class="ep-corp-clear" data-combo-clear aria-label="Remove the selected corporate" title="Remove corporate">
+                                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12" /></svg>
+                                </button>
+                                <svg class="ep-corp-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
+                            }
+                            <input type="hidden" name="CorporateId" id="CorporateId" value="@Model.CorporateId" />
+                        </div>
+                    </div>
+                    @* The chosen corporate's hierarchy fields (if it has any) appear beside the picker. *@
+                    <div class="ep-corp-attrs" id="epAttrsWrap">
+                        <span class="ep-subhead" id="epAttrsHead" hidden="@string.IsNullOrEmpty(Model.CorporateId)">Corporate hierarchy</span>
+                        <div class="ep-grid ep-full" id="epAttrs" data-values="@Model.AttributeValuesJson"></div>
+                    </div>
+                </section>
+
+            @* The single completion indicator: mandatory fields only, recalculated by ep.js on every change. *@
+            <section class="ep-card ep-progress" aria-label="Profile completion">
+                <div class="ep-progress-row">
+                    <span class="ep-progress-label">Profile Completion</span>
+                    <strong class="ep-progress-pct" id="epProgressPct">0%</strong>
+                </div>
+                <div class="ep-progress-track" role="presentation"><div class="ep-progress-fill" id="epProgressFill"></div></div>
+                <p class="ep-progress-text" id="epProgressText">0 of 0 required fields completed</p>
+                <div class="ep-insights" id="epInsights" aria-live="polite" aria-label="Smart checks" hidden></div>
+            </section>
+
+            @* The single section navigation: horizontal pill tabs (scroll to a section; active tab follows scrolling). *@
+            <nav class="ep-tabs" aria-label="Profile sections">
+                <a class="ep-tab" href="#sec-employee" data-tab="sec-employee">Employee</a>
+                <a class="ep-tab" href="#sec-contact" data-tab="sec-contact">Contact</a>
+                <a class="ep-tab" href="#sec-address" data-tab="sec-address">Address</a>                <a class="ep-tab" href="#sec-names" data-tab="sec-names">Travel Names</a>
+                <a class="ep-tab" href="#sec-documents" data-tab="sec-documents">Documents</a>
+                <a class="ep-tab" href="#sec-additional" data-tab="sec-additional">Additional</a>
+                @if (Model.ShowApprovals)
+                {
+                    <a class="ep-tab" href="#sec-approvals" data-tab="sec-approvals">Actions &amp; Approvals</a>
+                }            </nav>
+
+            <div class="ep-banner" id="epRestore" hidden>
+                <span class="ep-banner-text">You have an unsaved profile draft from <strong id="epRestoreTime"></strong>. Sensitive numbers are never stored on this device.</span>
+                <button type="button" class="ep-btn ep-btn-sm ep-btn-primary" data-restore="yes">Restore draft</button>
+                <button type="button" class="ep-btn ep-btn-sm ep-btn-ghost" data-restore="no">Discard</button>
+            </div>
+
+            @if (edit)
+            {
+                <div class="ep-banner ep-banner-edit" role="note">
+                    <span class="ep-banner-text">You are editing <strong>@Model.FirstName @Model.LastName</strong> (employee code <strong>@Model.EmployeeCode</strong>). Corporate and employee code cannot be changed. Changes are saved when you click <strong>Update</strong>.</span>
+                </div>
+            }
+
+                @* ============================ 2. EMPLOYEE DETAILS ============================ *@
+                <details class="ep-section ep-card" id="sec-employee" data-sec open>
+                    <summary>
+                        <span class="ep-sec-icon"><svg class="ep-icon"><use href="#i-user" /></svg></span>
+                        <span class="ep-sec-titles"><h2 class="ep-sec-title">Employee details</h2></span>
+                        <span class="ep-sec-status"></span>
+                        <svg class="ep-icon ep-chev"><use href="#i-chev" /></svg>
+                    </summary>
+                    <div class="ep-sec-body ep-grid">
+                        <div class="ep-f is-req">
+                            <label class="ep-label" for="Email">Email <span class="ep-req" aria-hidden="true">*</span></label>
+                            <div class="ep-affix">
+                                <input class="ep-input" type="email" id="Email" name="Email" value="@Model.Email" required aria-required="true" maxlength="100"
+                                       data-async="email" placeholder="name@company.com" inputmode="email" autocomplete="off" />
+                                <span class="ep-affix-state is-busy ep-spin" aria-hidden="true"></span>
+                                <svg class="ep-icon ep-affix-state is-ok" aria-hidden="true"><use href="#i-check" /></svg>
+                            </div>
+                            @if (edit)
+                            {
+                                <p class="ep-ok-msg">Email is available.</p>
+                                <p class="ep-hint">Used as the login ID. If you change it, it must not belong to another employee.</p>
+                            }
+                            else
+                            {
+                                <p class="ep-hint">Used as the login ID. Paste or type an email: if the employee already exists, their details are fetched automatically.</p>
+                            }
+                            <div class="ep-lookup" id="epEmailLookup" role="status" aria-live="polite" hidden></div>
+                        </div>
+                        <div class="ep-f is-req">
+                            <label class="ep-label" for="Title">Title <span class="ep-req" aria-hidden="true">*</span></label>
+                            <select class="ep-select" id="Title" name="Title" required aria-required="true">
+                                <option value="">Select</option>
+                                <option value="Mr." selected="@Is(Model.Title, "Mr.")">Mr.</option>
+                                <option value="Mrs." selected="@Is(Model.Title, "Mrs.")">Mrs.</option>
+                                <option value="Ms." selected="@Is(Model.Title, "Ms.")">Ms.</option>
+                                <option value="Dr." selected="@Is(Model.Title, "Dr.")">Dr.</option>
+                            </select>
+                        </div>
+                        <div class="ep-f is-req">
+                            <label class="ep-label" for="FirstName">First name <span class="ep-req" aria-hidden="true">*</span></label>
+                            <input class="ep-input" id="FirstName" name="FirstName" data-name-case value="@Model.FirstName" required aria-required="true" maxlength="30"
+                                   pattern="[A-Za-z][A-Za-z .'\-]*" data-msg-pattern="Use letters only (spaces, dot, apostrophe and hyphen are allowed)." autocomplete="off" />
+                        </div>
+                        <div class="ep-f is-req">
+                            <label class="ep-label" for="LastName">Last name <span class="ep-req" aria-hidden="true">*</span></label>
+                            <input class="ep-input" id="LastName" name="LastName" data-name-case value="@Model.LastName" required aria-required="true" maxlength="30"
+                                   pattern="[A-Za-z][A-Za-z .'\-]*" data-msg-pattern="Use letters only (spaces, dot, apostrophe and hyphen are allowed)." />
+                        </div>
+                        <div class="ep-f is-req">
+                            <label class="ep-label" for="Gender">Gender <span class="ep-req" aria-hidden="true">*</span></label>
+                            <select class="ep-select" id="Gender" name="Gender" required aria-required="true">
+                                <option value="">Select</option>
+                                <option value="Male" selected="@(Model.Gender == "Male")">Male</option>
+                                <option value="Female" selected="@(Model.Gender == "Female")">Female</option>
+                                <option value="Other" selected="@(Model.Gender == "Other")">Other</option>
+                            </select>
+                        </div>
+                        <div class="ep-f is-req">
+                            <label class="ep-label" for="DateOfBirth">Date of birth <span class="ep-req" aria-hidden="true">*</span></label>
+                            <input class="ep-input" type="date" id="DateOfBirth" name="DateOfBirth" value="@Iso(Model.DateOfBirth)" data-date="past" min="1900-01-01" required aria-required="true" />
+                        </div>
+                        <div class="ep-f is-req">
+                            <label class="ep-label" for="NationalitySearch">Nationality <span class="ep-req" aria-hidden="true">*</span></label>
+                            <div class="ep-combo" data-combo="country">
+                                <input type="text" class="ep-input" id="NationalitySearch" data-combo-input data-label="Nationality" placeholder="Search country" required aria-required="true"
+                                       value="@(Model.Nationality == null && !edit ? "India" : Model.NationalityName)" />
+                                <input type="hidden" name="Nationality" value="@(Model.Nationality ?? (edit ? null : "IN"))" />
+                            </div>
+                        </div>
+                        <div class="ep-f is-req">
+                            <label class="ep-label" for="PassengerType">Passenger type <span class="ep-req" aria-hidden="true">*</span></label>
+                            <select class="ep-select" id="PassengerType" name="PassengerType" required aria-required="true">
+                                <option value="None" selected="@Is(Model.PassengerType, "None")">None</option>
+                                <option value="VIP" selected="@Is(Model.PassengerType, "VIP")">VIP</option>
+                                <option value="CIP" selected="@Is(Model.PassengerType, "CIP")">CIP</option>
+                            </select>
+                        </div>
+                        <div class="ep-f is-req">
+                            <label class="ep-label" for="EmployeeCode">Employee code <span class="ep-req" aria-hidden="true">*</span></label>
+                            @if (edit)
+                            {
+                                <input class="ep-input" id="EmployeeCode" name="EmployeeCode" value="@Model.EmployeeCode" required aria-required="true" maxlength="15" readonly />
+                                <p class="ep-hint">The employee code identifies this employee and cannot be changed.</p>
+                            }
+                            else
+                            {
+                                <div class="ep-affix">
+                                    <input class="ep-input" id="EmployeeCode" name="EmployeeCode" value="@Model.EmployeeCode" required aria-required="true" maxlength="15" data-async="empcode"
+                                           pattern="[A-Za-z0-9][A-Za-z0-9 ._/\-]*" data-msg-pattern="Use letters, numbers, space, dot, slash, hyphen or underscore." />
+                                    <span class="ep-affix-state is-busy ep-spin" aria-hidden="true"></span>
+                                    <svg class="ep-icon ep-affix-state is-ok" aria-hidden="true"><use href="#i-check" /></svg>
+                                </div>
+                                <p class="ep-ok-msg">Code is unique in this corporate.</p>
+                            }
+                        </div>
+                        <div class="ep-f">
+                            <label class="ep-label" for="DateOfJoining">Date of joining</label>
+                            <input class="ep-input" type="date" id="DateOfJoining" name="DateOfJoining" value="@Iso(Model.DateOfJoining)" data-date="past" min="1950-01-01"
+                                   data-after="DateOfBirth" data-msg-after="Date of joining must be after the date of birth." />
+                        </div>
+                        <div class="ep-f">
+                            <label class="ep-label" for="Par">PAR</label>
+                            <input class="ep-input" id="Par" name="Par" value="@Model.Par" maxlength="50" />
+                        </div>
+                        @if (edit)
+                        {
+                            @* Language is no longer shown; posted back unchanged so Update keeps the saved value. *@
+                            <input type="hidden" name="Language" value="@Model.Language" />
+                        }
+                    </div>
+                </details>
+
+                @* ============================ 3. CONTACT INFORMATION ============================ *@
+                <details class="ep-section ep-card" id="sec-contact" data-sec open>
+                    <summary>
+                        <span class="ep-sec-icon"><svg class="ep-icon"><use href="#i-mail" /></svg></span>
+                        <span class="ep-sec-titles"><h2 class="ep-sec-title">Contact information</h2></span>
+                        <span class="ep-sec-status"></span>
+                        <svg class="ep-icon ep-chev"><use href="#i-chev" /></svg>
+                    </summary>
+                    <div class="ep-sec-body ep-grid">
+                        <div class="ep-f">
+                            <label class="ep-label" for="AlternateEmail">Personal / alternate email</label>
+                            <input class="ep-input" type="email" id="AlternateEmail" name="AlternateEmail" value="@Model.AlternateEmail" maxlength="100" inputmode="email" />
+                        </div>
+                        <div class="ep-f">
+                            <label class="ep-label" for="MobileNumber">Mobile number</label>
+                            <div class="ep-phone">
+                                <select class="ep-select" name="MobileCountryCode" data-dial aria-label="Country calling code" data-novalidate>
+                                    <option value="@(Model.MobileCountryCode ?? "+91")" selected>@(Model.MobileCountryCode ?? "+91")</option>@*P:<option value="+91" selected>IN  +91</option>*@
+                                </select>
+                                <input class="ep-input" type="tel" id="MobileNumber" name="MobileNumber" value="@Model.MobileNumber" maxlength="12" inputmode="numeric"
+                                       pattern="[0-9]{6,12}" data-msg-pattern="Enter 6–12 digits without spaces or the country code." />
+                            </div>
+                        </div>
+                        <div class="ep-f">
+                            <label class="ep-label" for="OfficeContactNumber">Office contact number</label>
+                            <input class="ep-input" type="tel" id="OfficeContactNumber" name="OfficeContactNumber" value="@Model.OfficeContactNumber" maxlength="15" inputmode="numeric"
+                                   pattern="[0-9]{1,15}" data-msg-pattern="Use digits only (max 15)." />
+                        </div>
+                        <div class="ep-subhead">Emergency contact</div>
+                        <div class="ep-f">
+                            <label class="ep-label" for="EmergencyName">Emergency contact name</label>
+                            <input class="ep-input" id="EmergencyName" name="EmergencyName" value="@Model.EmergencyName" data-name-case maxlength="100" placeholder="Priya Mishra"
+                                   pattern="[A-Za-z][A-Za-z .'\-]*" data-msg-pattern="Use letters only (spaces, dot, apostrophe and hyphen are allowed)." autocomplete="off" />
+                        </div>
+                        <div class="ep-f">
+                            <label class="ep-label" for="EmergencyRelationship">Relationship</label>
+                            <select class="ep-select" id="EmergencyRelationship" name="EmergencyRelationship">
+                                <option value="">Select</option>
+                                @foreach (var rel in new[] { "Spouse", "Parent", "Sibling", "Child", "Friend", "Other" })
+                                {
+                                    <option value="@rel" selected="@(Model.EmergencyRelationship == rel)">@rel</option>
+                                }
+                            </select>
+                        </div>
+                        <div class="ep-f">
+                            <label class="ep-label" for="EmergencyPhone">Emergency phone</label>
+                            <div class="ep-phone">
+                                <select class="ep-select" name="EmergencyCountryCode" data-dial aria-label="Emergency phone country calling code" data-novalidate>
+                                    <option value="@(Model.EmergencyCountryCode ?? "+91")" selected>@(Model.EmergencyCountryCode ?? "+91")</option>
+                                </select>
+                                <input class="ep-input" type="tel" id="EmergencyPhone" name="EmergencyPhone" value="@Model.EmergencyPhone" maxlength="12" inputmode="numeric" placeholder="98201 66431"
+                                       pattern="[0-9]{6,12}" data-msg-pattern="Enter 6–12 digits without spaces or the country code."
+                                       data-not-same="MobileNumber" data-msg-not-same="Use a different number from the employee's own mobile." />
+                            </div>
+                        </div>
+                    </div>
+                </details>
+
+                @* ============================ 3b. EMPLOYEE ADDRESS DETAILS ============================ *@
+                @* States come from employee-profile/states.json (only countries listed there get a list; others type the state).
+                   A stored state is put in the (disabled) text box: ep.js reads it from there once the list has loaded. *@
+                <details class="ep-section ep-card" id="sec-address" data-sec open>
+                    <summary>
+                        <span class="ep-sec-icon"><svg class="ep-icon"><use href="#i-globe" /></svg></span>
+                        <span class="ep-sec-titles"><h2 class="ep-sec-title">Employee address details</h2></span>
+                        <span class="ep-sec-status"></span>
+                        <svg class="ep-icon ep-chev"><use href="#i-chev" /></svg>
+                    </summary>
+                    <div class="ep-sec-body ep-grid" id="epAddress" data-url-states="@Url.Content("~/employee-profile/states.json")">
+                        <div class="ep-f s12 is-req">
+                            <label class="ep-label" for="Address">Address <span class="ep-req" aria-hidden="true">*</span></label>
+                            <input class="ep-input" id="Address" name="Address" value="@Model.Address" maxlength="250" required aria-required="true" placeholder="Flat 1204, Lodha Aurum Grande, Kanjurmarg East" />
+                        </div>
+                        <div class="ep-f">
+                            <label class="ep-label" for="AddressLandmark">Landmark</label>
+                            <input class="ep-input" id="AddressLandmark" name="AddressLandmark" value="@Model.AddressLandmark" maxlength="100" placeholder="Near Kanjurmarg railway station" />
+                        </div>
+                        <div class="ep-f is-req">
+                            <label class="ep-label" for="AddressCity">City <span class="ep-req" aria-hidden="true">*</span></label>
+                            <input class="ep-input" id="AddressCity" name="AddressCity" value="@Model.AddressCity" maxlength="60" required aria-required="true" placeholder="Mumbai"
+                                   pattern="[A-Za-z][A-Za-z .'\-]*" data-msg-pattern="Use letters only." />
+                        </div>
+                        <div class="ep-f is-req">
+                            <label class="ep-label" for="AddressCountrySearch">Country <span class="ep-req" aria-hidden="true">*</span></label>
+                            <div class="ep-combo" data-combo="country" id="epAddrCountry">
+                                <input type="text" class="ep-input" id="AddressCountrySearch" data-combo-input data-label="Country" placeholder="India" required aria-required="true" value="@(Model.AddressCountryName ?? "India")" />
+                                <input type="hidden" name="AddressCountry" id="AddressCountry" value="@(Model.AddressCountry ?? "IN")" />
+                            </div>
+                        </div>
+                        <div class="ep-f is-req">
+                            <label class="ep-label" for="AddressStateSelect" id="AddressStateLabel">State <span class="ep-req" aria-hidden="true">*</span></label>
+                            <select class="ep-select" id="AddressStateSelect" name="AddressState" required aria-required="true" data-label="State">
+                                <option value="">Select</option>
+                            </select>
+                            <input class="ep-input" id="AddressStateText" name="AddressState" value="@Model.AddressState" maxlength="60" required aria-required="true" data-label="State" placeholder="Maharashtra" hidden disabled data-novalidate />
+                        </div>
+                        <div class="ep-f is-req">
+                            <label class="ep-label" for="AddressPin">PIN code <span class="ep-req" aria-hidden="true">*</span></label>
+                            <input class="ep-input" id="AddressPin" name="AddressPin" value="@Model.AddressPin" maxlength="6" inputmode="numeric" required aria-required="true" placeholder="400042"
+                                   pattern="[1-9][0-9]{5}" data-msg-pattern="Enter the 6-digit PIN code." />
+                        </div>
+                        <div class="ep-f s8 is-req">
+                            <span class="ep-label" id="AddressTypeLabel">Address type <span class="ep-req" aria-hidden="true">*</span></span>
+                            <div class="ep-seg" role="radiogroup" aria-labelledby="AddressTypeLabel">
+                                <label><input type="radio" name="AddressType" value="HOME" checked="@(Model.AddressType == "HOME")" required data-label="Address type" /><span>Home</span></label>
+                                <label><input type="radio" name="AddressType" value="BUSINESS" checked="@(Model.AddressType == "BUSINESS")" required data-label="Address type" /><span>Business</span></label>
+                            </div>
+                        </div>
+                    </div>
+                </details>
+
+                @* ============================ 5. NAME CONFIRMATION FOR TRAVEL ============================ *@
+                <details class="ep-section ep-card" id="sec-names" data-sec open>
+                    <summary>
+                        <span class="ep-sec-icon"><svg class="ep-icon"><use href="#i-names" /></svg></span>
+                        <span class="ep-sec-titles"><h2 class="ep-sec-title">Name confirmation for travel</h2></span>
+                        <span class="ep-sec-status"></span>
+                        <svg class="ep-icon ep-chev"><use href="#i-chev" /></svg>
+                    </summary>
+                    <div class="ep-sec-body ep-grid">
+                        @* Two names, both saved. Title, first and last name share one line (stacked on mobile). *@
+                        <div class="ep-group" role="group" aria-labelledby="NcDomTitle">
+                            <h3 class="ep-group-title" id="NcDomTitle">Domestic name</h3>
+                            <div class="ep-nc-row">
+                                <div class="ep-f">
+                                    <label class="ep-label" for="NcTitle">Title</label>
+                                    <select class="ep-select" id="NcTitle" name="NcTitle">
+                                        <option value="">Select</option>
+                                        <option value="Mr." selected="@Is(Model.NcTitle, "Mr.")">Mr.</option>
+                                        <option value="Mrs." selected="@Is(Model.NcTitle, "Mrs.")">Mrs.</option>
+                                        <option value="Ms." selected="@Is(Model.NcTitle, "Ms.")">Ms.</option>
+                                    </select>
+                                </div>
+                                <div class="ep-f">
+                                    <label class="ep-label" for="NcFirstName">First name</label>
+                                    <input class="ep-input" id="NcFirstName" name="NcFirstName" value="@Model.NcFirstName" maxlength="30" pattern="[A-Za-z][A-Za-z .'\-]*" data-msg-pattern="Use letters only." />
+                                </div>
+                                <div class="ep-f">
+                                    <label class="ep-label" for="NcLastName">Last name</label>
+                                    <input class="ep-input" id="NcLastName" name="NcLastName" value="@Model.NcLastName" maxlength="30" pattern="[A-Za-z][A-Za-z .'\-]*" data-msg-pattern="Use letters only." />
+                                </div>
+                            </div>
+                        </div>
+                        <div class="ep-group" role="group" aria-labelledby="NcIntTitle">
+                            <h3 class="ep-group-title" id="NcIntTitle">International name</h3>
+                            <div class="ep-nc-row">
+                                <div class="ep-f">
+                                    <label class="ep-label" for="NcIntlTitle">Title</label>
+                                    <select class="ep-select" id="NcIntlTitle" name="NcIntlTitle">
+                                        <option value="">Select</option>
+                                        <option value="Mr." selected="@Is(Model.NcIntlTitle, "Mr.")">Mr.</option>
+                                        <option value="Mrs." selected="@Is(Model.NcIntlTitle, "Mrs.")">Mrs.</option>
+                                        <option value="Ms." selected="@Is(Model.NcIntlTitle, "Ms.")">Ms.</option>
+                                    </select>
+                                </div>
+                                <div class="ep-f">
+                                    <label class="ep-label" for="NcIntlFirstName">First name</label>
+                                    <input class="ep-input" id="NcIntlFirstName" name="NcIntlFirstName" value="@Model.NcIntlFirstName" maxlength="30" pattern="[A-Za-z][A-Za-z .'\-]*" data-msg-pattern="Use letters only." />
+                                </div>
+                                <div class="ep-f">
+                                    <label class="ep-label" for="NcIntlLastName">Last name</label>
+                                    <input class="ep-input" id="NcIntlLastName" name="NcIntlLastName" value="@Model.NcIntlLastName" maxlength="30" pattern="[A-Za-z][A-Za-z .'\-]*" data-msg-pattern="Use letters only." />
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </details>
+
+                @* ============================ 6. TRAVEL DOCUMENTS (passport, visas, ID cards) ============================ *@
+                @* One list on screen. ep.js posts it as the existing fields (Passport*, Visas[i].*, Proofs[i].*), so saving is unchanged. *@
+                <details class="ep-section ep-card" id="sec-documents" data-sec open>
+                    <summary>
+                        <span class="ep-sec-icon ep-sec-icon-doc"><svg class="ep-icon"><use href="#i-doc" /></svg></span>
+                        <span class="ep-sec-titles"><h2 class="ep-sec-title">Travel documents</h2></span>
+                        <button type="button" class="ep-btn ep-btn-sm ep-doc-add" id="epDocAdd"><svg class="ep-icon"><use href="#i-plus" /></svg>Add document</button>
+                        <svg class="ep-icon ep-chev"><use href="#i-chev" /></svg>
+                    </summary>
+                    <div class="ep-sec-body">
+                        <div class="ep-td" id="epDocList" aria-live="polite"
+                             data-passport="@Model.PassportJson" data-visas="@Model.VisasJson" data-proofs="@Model.ProofsJson"></div>
+                        @* Posted values; never written to the on-device draft (they hold document numbers). *@
+                        <div id="epDocHidden" data-sensitive></div>
+                    </div>
+                </details>
+
+                @* ============================ 8. ADDITIONAL EMPLOYEE INFORMATION ============================ *@
+                <details class="ep-section ep-card" id="sec-additional" data-sec open>
+                    <summary>
+                        <span class="ep-sec-icon"><svg class="ep-icon"><use href="#i-shield" /></svg></span>
+                        <span class="ep-sec-titles"><h2 class="ep-sec-title">Additional employee information</h2></span>
+                        <span class="ep-sec-status"></span>
+                        <svg class="ep-icon ep-chev"><use href="#i-chev" /></svg>
+                    </summary>
+                    <div class="ep-sec-body ep-grid">
+                        <div class="ep-f s12 is-req">
+                            <span class="ep-label" id="BookTypeLabel">Book type <span class="ep-req" aria-hidden="true">*</span></span>
+                            @* Segmented control (same look as the Rights & Policies approver modal); same field name and values as before. *@
+                            <div class="ep-seg ep-seg-lg" role="radiogroup" aria-labelledby="BookTypeLabel" id="epBookType">
+                                @* Book type codes (lookup EMPLOYEE_BOOK_TYPE): EB = self booking, TD = travel desk, TC = travel co-ordinator *@
+                                <label title="Employee books their own travel"><input type="radio" name="BookType" value="EB" required data-label="Book type" checked="@(Model.BookType == "EB")" /><span>Self booking</span></label>
+                                <label title="Requests are booked by the travel desk"><input type="radio" name="BookType" value="TD" required data-label="Book type" checked="@(Model.BookType == "TD")" /><span>Travel desk</span></label>
+                                <label title="A co-ordinator books on their behalf"><input type="radio" name="BookType" value="TC" required data-label="Book type" checked="@(Model.BookType == "TC")" /><span>Travel co-ordinator</span></label>
+                            </div>
+                        </div>
+                        <div class="ep-f s12">
+                            <span class="ep-label">User type</span>
+                            <div class="ep-checks">
+                                <label class="ep-check"><input type="checkbox" id="IsTravelCoordinator" name="IsTravelCoordinator" value="true" checked="@(Model.IsTravelCoordinator)" /> Travel co-ordinator</label>
+                                <label class="ep-check"><input type="checkbox" id="IsTravelApprover" name="IsTravelApprover" value="true" checked="@(Model.IsTravelApprover)" /> Approver (travel)</label>
+                                <label class="ep-check"><input type="checkbox" id="IsApiUser" name="IsApiUser" value="true" checked="@(Model.IsApiUser)" /> API user</label>
+                            </div>
+                            @if (edit)
+                            {
+                                @* Finance approver and Secretary are no longer shown; saved values are posted back unchanged so Update keeps them. *@
+                                if (Model.IsFinanceApprover) { <input type="hidden" name="IsFinanceApprover" value="true" /> }
+                                if (Model.IsSecretary) { <input type="hidden" name="IsSecretary" value="true" /> }
+                            }
+                        </div>
+                        <div class="ep-grid ep-full" id="epAssign" data-show-if="IsTravelCoordinator" hidden>
+                            @* Saved selections are posted as hidden values until the lazy list loads; ep.js then ticks them in the list. *@
+                            @if (Model.ScreenRoles != null)
+                            {
+                                @* the screens this co-ordinator can open: roles are set up under Employee Management > Employee Role Access *@
+                                <div class="ep-subhead">Assign role</div>
+                                <div class="ep-f s6">
+                                    <label class="ep-label" for="ScreenRoleId">Role</label>
+                                    <select class="ep-select" id="ScreenRoleId" name="ScreenRoleId" aria-describedby="ScreenRoleIdHint">
+                                        <option value="">No role</option>
+                                        @foreach (var r in Model.ScreenRoles)
+                                        {
+                                            <option value="@r.Value" selected="@r.Selected">@r.Text</option>
+                                        }
+                                    </select>
+                                    <p class="ep-hint" id="ScreenRoleIdHint">@(Model.ScreenRoles.Count == 0 ? "No roles yet. Create one under Employee Role Access." : "Decides which screens this co-ordinator can open.")</p>
+                                </div>
+                            }
+                            <div class="ep-subhead">Assign corporate</div>
+                            <p class="ep-hint ep-m0 ep-full">Choose the groups, then the corporates of those groups this co-ordinator books for.</p>
+                            @* Group → corporate multi-select dropdowns (_CoordinatorScope.cshtml + ep-coordinator.js); independent of the employee's own corporate. *@
+                            <div class="ep-lazy ep-full" data-lazy="assignCorporate">Loading…@foreach (var x in Model.AssignedCorporates) {<input type="hidden" name="AssignedCorporates" value="@x" />}</div>                        </div>
+                        <div class="ep-grid ep-full" id="epApiAssign" data-show-if="IsApiUser" hidden>
+                            @* API user: the same group → corporate picker, saved with EAC_TYPE 'API' (posted as ApiCorporates). *@
+                            <div class="ep-subhead">Assign corporate (API user)</div>
+                            <p class="ep-hint ep-m0 ep-full">Choose the groups, then the corporates of those groups this API user can use.</p>
+                            <div class="ep-lazy ep-full" data-lazy="apiCorporate">Loading…@foreach (var x in Model.ApiCorporates) {<input type="hidden" name="ApiCorporates" value="@x" />}</div>
+                        </div>
+                        <div class="ep-subhead">@(edit ? "Access" : "On save")</div>
+                        <div class="ep-f s12">
+                            <div class="ep-checks">
+                                @*S{*@@if (Model.ShowWelcomeMail) {@*}S*@
+                                <label class="ep-check"><input type="checkbox" name="SendWelcomeMail" value="true" checked="@(Model.SendWelcomeMail)" /> Send welcome mail</label>
+                                @*S{*@} else if (edit && Model.SendWelcomeMail) {<input type="hidden" name="SendWelcomeMail" value="true" />}@*}S*@
+                                <label class="ep-check"><input type="checkbox" name="AllowLogin" value="true" checked="@(Model.AllowLogin)" /> Allow login</label>
+                            </div>
+                        </div>
+                        <details class="ep-subsec ep-full" id="epTravelPrefs">
+                            <summary>Travel preferences </summary>
+                            <div class="ep-grid">
+                            <div class="ep-subhead">Special service requests</div>
+                            <div class="ep-f s4">
+                                <label class="ep-label" for="MealPreference">Meal preference</label>
+                                <select class="ep-select" id="MealPreference" name="MealPreference">
+                                    <option value="">Select</option>
+                                    <option value="VEG" selected="@Is(Model.MealPreference, "VEG")">Veg</option>
+                                    <option value="NVEG" selected="@Is(Model.MealPreference, "NVEG")">Non-veg</option>
+                                </select>
+                            </div>
+                            <div class="ep-f s4">
+                                <span class="ep-label">Assistance</span>
+                                <div class="ep-checks"><label class="ep-check"><input type="checkbox" name="Wheelchair" value="true" checked="@(Model.Wheelchair)" /> Wheelchair (WCHR)</label></div>
+                            </div>
+                            <div class="ep-f s12">
+                                <span class="ep-label">Seat preference / priority</span>
+                                <div class="ep-grid">
+                                    <div class="ep-f s4"><label class="ep-check"><input type="checkbox" id="SeatWindow" name="SeatWindow" value="true" checked="@(Model.SeatWindow)" /> Window</label>
+                                        <select class="ep-select ep-mt6" name="SeatWindowPriority" aria-label="Window seat priority" data-enable-if="SeatWindow">
+                                            <option value="">Priority</option><option value="P1" selected="@Is(Model.SeatWindowPriority, "P1")">Priority 1</option><option value="P2" selected="@Is(Model.SeatWindowPriority, "P2")">Priority 2</option><option value="P3" selected="@Is(Model.SeatWindowPriority, "P3")">Priority 3</option>
+                                        </select></div>
+                                    <div class="ep-f s4"><label class="ep-check"><input type="checkbox" id="SeatMiddle" name="SeatMiddle" value="true" checked="@(Model.SeatMiddle)" /> Middle</label>
+                                        <select class="ep-select ep-mt6" name="SeatMiddlePriority" aria-label="Middle seat priority" data-enable-if="SeatMiddle">
+                                            <option value="">Priority</option><option value="P1" selected="@Is(Model.SeatMiddlePriority, "P1")">Priority 1</option><option value="P2" selected="@Is(Model.SeatMiddlePriority, "P2")">Priority 2</option><option value="P3" selected="@Is(Model.SeatMiddlePriority, "P3")">Priority 3</option>
+                                        </select></div>
+                                    <div class="ep-f s4"><label class="ep-check"><input type="checkbox" id="SeatAisle" name="SeatAisle" value="true" checked="@(Model.SeatAisle)" /> Aisle</label>
+                                        <select class="ep-select ep-mt6" name="SeatAislePriority" aria-label="Aisle seat priority" data-enable-if="SeatAisle">
+                                            <option value="">Priority</option><option value="P1" selected="@Is(Model.SeatAislePriority, "P1")">Priority 1</option><option value="P2" selected="@Is(Model.SeatAislePriority, "P2")">Priority 2</option><option value="P3" selected="@Is(Model.SeatAislePriority, "P3")">Priority 3</option>
+                                        </select></div>
+                                </div>
+                            </div>
+    
+                            <div class="ep-subhead">Frequent flyer</div>
+                            <div class="ep-f s12">
+                                <div class="ep-rows" data-repeat="ffn" data-name="FrequentFlyers" data-max="10" data-initial="@Model.FrequentFlyersJson"></div>
+                                <button type="button" class="ep-btn ep-btn-sm ep-add" data-add="ffn"><svg class="ep-icon"><use href="#i-plus" /></svg>Add frequent flyer number</button>
+                            </div>
+    
+                            @* Hotel section removed from the form. Existing hotel data is carried through unchanged so saving an edit does not erase it. *@
+                            @for (var i = 0; i < Model.HotelMemberships.Count; i++) {<input type="hidden" name="HotelMemberships[@i].ChainCode" value="@Model.HotelMemberships[i].ChainCode" /><input type="hidden" name="HotelMemberships[@i].Number" value="@Model.HotelMemberships[i].Number" />}
+                            @foreach (var x in Model.PreferredHotels) {<input type="hidden" name="PreferredHotels" value="@x" />}
+                            </div>
+                        </details>
+                        @* On behalf email: the employee (same corporate) who also gets this employee's booking confirmations and notifications. *@
+                        <div class="ep-f s6">
+                            <label class="ep-label" for="OnBehalfEmailSearch">Email confirmations &amp; notifications (on behalf)</label>
+                            <div class="ep-combo ep-combo-select" id="epOnBehalfCombo" data-combo="people">
+                                <input type="text" class="ep-input" id="OnBehalfEmailSearch" data-combo-input data-label="On behalf email" placeholder="Search name, employee ID or email" value="@Model.OnBehalfEmail" />
+                                <input type="hidden" name="OnBehalfEmail" id="OnBehalfEmail" value="@Model.OnBehalfEmail" />
+                                <svg class="ep-icon ep-combo-chev" aria-hidden="true"><use href="#i-chev" /></svg>
+                            </div>
+                            <p class="ep-hint">Their email also gets this employee's booking confirmations and notifications. Search by name, employee ID or email.</p>
+                        </div>
+                    </div>
+                </details>
+
+                @*S{*@@if (Model.ShowApprovals) {@*}S*@
+                @* ============================ 9. ACTIONS & APPROVALS ============================ *@
+                @* The employee's approver details, as on the Approvers screen ("Normal approver"): set in the modal (ep-approvers.js), which
+                   writes the Approvers screen's rows (one Approvals[i] entry per product and approver; product ALL or product codes).
+                   Saved rows are posted back as they are until the modal is used. *@
+                <details class="ep-section ep-card" id="sec-approvals" data-sec open data-optional-text="Optional">
+                    <summary>
+                        <span class="ep-sec-icon"><svg class="ep-icon"><use href="#i-check" /></svg></span>
+                        <span class="ep-sec-titles"><h2 class="ep-sec-title">Actions &amp; approvals</h2></span>
+                        <span class="ep-sec-status"></span>
+                        <svg class="ep-icon ep-chev"><use href="#i-chev" /></svg>
+                    </summary>
+                    <div class="ep-sec-body">
+                        <div class="ep-ap" id="epApprovers"
+                             data-url-catalog="@Url.Action("ApproverCatalog", "EmployeeProfile")">
+                            <div class="ep-ap-summary" id="epApSummary" aria-live="polite"></div>
+                            <button type="button" class="ep-btn ep-btn-sm ep-add" data-ap-open><svg class="ep-icon"><use href="#i-shield" /></svg><span>Set approvers</span></button>
+                            <div id="epApFields" hidden>@for (int i = 0; i < Model.Approvals.Count; i++) { var a = Model.Approvals[i]; <input type="hidden" name="Approvals[@i].Product" value="@a.Product" /><input type="hidden" name="Approvals[@i].Approver" value="@a.Approver" /><input type="hidden" name="Approvals[@i].Type" value="@a.Type" /><input type="hidden" name="Approvals[@i].Serial" value="@a.Serial" /><input type="hidden" name="Approvals[@i].BehalfOf" value="@a.BehalfOf" /><input type="hidden" name="Approvals[@i].Policies" value="@a.Policies" /><input type="hidden" name="Approvals[@i].BookTypes" value="@a.BookTypes" />}</div>
+                        </div>
+                    </div>
+                </details>
+                @*S{*@} else if (edit) { for (int i = 0; i < Model.Approvals.Count; i++) { var a = Model.Approvals[i]; <input type="hidden" name="Approvals[@i].Product" value="@a.Product" /><input type="hidden" name="Approvals[@i].Approver" value="@a.Approver" /><input type="hidden" name="Approvals[@i].Type" value="@a.Type" /><input type="hidden" name="Approvals[@i].Serial" value="@a.Serial" /><input type="hidden" name="Approvals[@i].BehalfOf" value="@a.BehalfOf" /><input type="hidden" name="Approvals[@i].Policies" value="@a.Policies" /><input type="hidden" name="Approvals[@i].BookTypes" value="@a.BookTypes" />} }@*}S*@
+
+                <div class="ep-bar-wrap">
+                    <div class="ep-actions">
+                        <div class="ep-actions-status" id="epStatus" aria-live="polite"></div>
+                        <button type="button" class="ep-btn ep-btn-ghost" data-cancel>Cancel</button>
+                        @if (edit)
+                        {
+                            <button type="submit" class="ep-btn ep-btn-primary" name="ModeBtn" value="save" id="epSave"><span class="ep-spin"></span>Update</button>
+                        }
+                        else
+                        {
+                            <button type="submit" class="ep-btn" name="ModeBtn" value="draft" id="epDraft" title="Save as draft (Ctrl+S)"><span class="ep-spin"></span>Save as draft</button>
+                            <button type="submit" class="ep-btn ep-btn-primary" name="ModeBtn" value="save" id="epSave"><span class="ep-spin"></span>Save</button>
+                        }
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    @* ---------- row templates (cloned by ep.js) ---------- *@
+    <template id="tpl-ffn">
+        <div class="ep-row" data-pair>
+            <div class="ep-f">
+                <label class="ep-label">Airline</label>
+                <div class="ep-combo" data-combo="remote" data-source="airlines" data-min="2">
+                    <input type="text" class="ep-input" data-combo-input data-label="Airline" placeholder="Search airline" />
+                    <input type="hidden" data-n="AirlineCode" />
+                </div>
+            </div>
+            <div class="ep-f">
+                <label class="ep-label">Frequent flyer number</label>
+                <input class="ep-input" data-n="Number" data-label="Frequent flyer number" maxlength="25" pattern="[A-Za-z0-9]+" data-msg-pattern="Use letters and numbers only." />
+            </div>
+            <button type="button" class="ep-row-x" data-remove aria-label="Remove frequent flyer number"><svg class="ep-icon"><use href="#i-x" /></svg></button>
+        </div>
+    </template>
+
+    <dialog class="ep-dialog" id="epDialog">
+        <form method="dialog">
+            <div class="ep-dialog-body"><h2 id="epDialogTitle"></h2><p id="epDialogText"></p></div>
+            <div class="ep-dialog-foot">
+                <button class="ep-btn ep-btn-ghost" value="cancel">Keep editing</button>
+                <button class="ep-btn ep-btn-primary" value="ok" id="epDialogOk">Confirm</button>
+            </div>
+        </form>
+    </dialog>
+    @* Product-wise approver modal; its body is drawn by ep-approvers.js. *@
+    <dialog class="ep-dialog ep-ap-dialog" id="epApDialog" aria-labelledby="epApTitle">
+        <div class="ep-ap-head">
+            <div>
+                <h2 id="epApTitle">Approvers</h2>
+                <p>Who approves this employee's trips: one set for every product, or each product's own.</p>
+            </div>
+            <button type="button" class="ep-ap-icon" data-ap="cancel" aria-label="Close"><svg class="ep-icon"><use href="#i-x" /></svg></button>
+        </div>
+        <div class="ep-ap-body" id="epApBody"></div>
+        <div class="ep-ap-foot">
+            <div class="ep-ap-foot-msg" id="epApFootMsg" aria-live="polite"></div>
+            <button type="button" class="ep-btn" data-ap="cancel">Cancel</button>
+            <button type="button" class="ep-btn ep-btn-primary" data-ap="save"><svg class="ep-icon"><use href="#i-check" /></svg>Save approvers</button>
+        </div>
+    </dialog>
+    @* Add / edit one travel document: the same fields for every type (ep.js); nothing here is posted directly. *@
+    <dialog class="ep-dialog ep-ap-dialog ep-doc-dialog" id="epDocDialog" aria-labelledby="epDocTitle">
+        <div class="ep-ap-head">
+            <div>
+                <h2 id="epDocTitle">Add document</h2>
+                <p>Saved to your profile and used on international bookings.</p>
+            </div>
+            <button type="button" class="ep-ap-icon" data-doc="cancel" aria-label="Close"><svg class="ep-icon"><use href="#i-x" /></svg></button>
+        </div>
+        <div class="ep-ap-body" id="epDocBody" data-scope="doc">
+            <div class="ep-grid">
+                <div class="ep-f">
+                    <span class="ep-label" id="dTypeLabel">Document type</span>
+                    <div class="ep-ico-in"><svg class="ep-icon ep-ico-in-mark" aria-hidden="true"><use href="#i-badge" id="dTypeIcon" /></svg>
+                        <button type="button" class="ep-select ep-select-btn" id="dType" role="combobox" aria-haspopup="listbox" aria-expanded="false" aria-controls="dTypeList" aria-labelledby="dTypeLabel dTypeText"><span id="dTypeText"></span></button>
+                    </div>
+                    <ul class="ep-select-menu" id="dTypeList" role="listbox" aria-labelledby="dTypeLabel" hidden></ul>
+                </div>
+                <div class="ep-f">
+                    <label class="ep-label" for="dNumber">Document number</label>
+                    <div class="ep-ico-in"><svg class="ep-icon ep-ico-in-mark" aria-hidden="true"><use href="#i-hash" /></svg>
+                        <input class="ep-input" id="dNumber" required maxlength="30" autocomplete="off" data-label="document number" />
+                    </div>
+                </div>
+                @* only when the type does not say the country: Visa, National ID, Passport (other country) *@
+                <div class="ep-f" id="dCountryField" hidden>
+                    <label class="ep-label" for="dCountrySearch">Issuing country</label>
+                    <div class="ep-combo ep-ico-in" data-combo="country" id="dCountryCombo"><svg class="ep-icon ep-ico-in-mark" aria-hidden="true"><use href="#i-globe" /></svg>
+                        <input type="text" class="ep-input" id="dCountrySearch" data-combo-input data-label="Issuing country" placeholder="Search country" />
+                        <input type="hidden" id="dCountryCode" />
+                    </div>
+                </div>
+                <div class="ep-f">
+                    <label class="ep-label" for="dExpiry">Expiry date <span class="ep-td-opt" id="dExpiryOpt" hidden>Optional</span></label>
+                    <div class="ep-ico-in ep-datein"><svg class="ep-icon ep-ico-in-mark" aria-hidden="true"><use href="#i-cal" /></svg>
+                        <input class="ep-input" type="date" id="dExpiry" required data-label="expiry date" /><span class="ep-datein-text" id="dExpiryText" aria-hidden="true"></span>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="ep-ap-foot">
+            <button type="button" class="ep-btn" data-doc="cancel">Cancel</button>
+            <button type="button" class="ep-btn ep-btn-primary" data-doc="save" id="epDocSave">Add document</button>
+        </div>
+    </dialog>
+    <div class="ep-toasts" id="epToasts"></div>
+    <div class="ep-sr" id="epLive" aria-live="assertive"></div>
+</div>

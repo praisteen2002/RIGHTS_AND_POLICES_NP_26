@@ -1,0 +1,196 @@
+@model Employee_Management.Models.UserRoles.UserRoleIndexViewModel
+@using System.Text.Json
+@using Employee_Management.Controllers
+@{
+    ViewData["Title"] = "Employee Role Access";
+    var flash = TempData[EmployeesController.FlashKey] as string;
+    var data = new { roleUrl = Url.Action("Role"), saveUrl = Url.Action("Save") };
+}
+@section styles { <link rel="stylesheet" href="~/user-role/ura.css" asp-append-version="true" /> }
+@section scripts { <script src="~/user-role/ura.js" asp-append-version="true" defer></script> }
+
+<script type="application/json" id="uraData">@Html.Raw(JsonSerializer.Serialize(data))</script>
+
+<div class="app-page ura-page">
+    <div class="app-head">
+        <div class="app-head-text">
+            <h1 class="app-title">Employee Role Access</h1>
+        </div>
+        <div class="app-head-actions">
+            <button type="button" class="app-btn app-btn-primary" data-ura-create>+ Create role</button>
+        </div>
+    </div>
+
+    @if (!string.IsNullOrEmpty(flash))
+    {
+        <div class="app-flash" role="status" data-flash>
+            <span class="app-flash-ico" aria-hidden="true"><svg class="ico-svg"><use href="#n-check" /></svg></span>
+            <span class="app-flash-text">@flash</span>
+            <button type="button" class="app-flash-close" data-dismiss-flash aria-label="Dismiss message">
+                <svg class="ico-svg" aria-hidden="true"><use href="#n-x" /></svg>
+            </button>
+        </div>
+    }
+
+    <section class="app-card">
+        <form class="ura-filters" method="get" role="search" aria-label="Find roles">
+            <div class="app-field app-field-grow">
+                <label for="uraQ">Search</label>
+                <input id="uraQ" type="search" name="q" value="@Model.Q" maxlength="@UserRoleAccessController.MaxName" placeholder="Role name or remarks" autocomplete="off" />
+            </div>
+            <div class="app-field">
+                <label for="uraStatus">Status</label>
+                <select id="uraStatus" name="status">
+                    <option value="">All</option>
+                    <option value="active" selected="@(Model.Status == "active")">Active</option>
+                    <option value="inactive" selected="@(Model.Status == "inactive")">Inactive</option>
+                </select>
+            </div>
+            <div class="ura-filter-actions">
+                <button type="submit" class="app-btn">Search</button>
+                @if (Model.HasFilters) { <a class="app-btn app-btn-ghost" asp-action="Index">Clear</a> }
+            </div>
+        </form>
+
+        @if (Model.Roles.Count == 0)
+        {
+            <div class="app-empty">
+                <p>@(Model.HasFilters ? "No role matches these filters." : "No roles yet. Create the first one.")</p>
+            </div>
+        }
+        else
+        {
+            <div class="app-table-wrap">
+                <table class="app-table">
+                    <caption class="app-sr">Roles, by name</caption>
+                    <thead>
+                        <tr><th scope="col">Role</th><th scope="col">Screens</th><th scope="col">Employees</th><th scope="col">Status</th><th scope="col">Last changed</th><th scope="col"><span class="app-sr">Actions</span></th></tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var r in Model.Roles)
+                        {
+                            <tr>
+                                <td data-label="Role">
+                                    <span class="ura-cell"><strong>@r.Name</strong>@if (!string.IsNullOrEmpty(r.Remarks)) { <span class="app-muted ura-sub">@r.Remarks</span> }<span class="app-muted ura-sub ura-code">@r.Id</span></span>
+                                </td>
+                                <td data-label="Screens">@r.Screens</td>
+                                <td data-label="Employees">@r.Employees</td>
+                                <td data-label="Status">@if (r.IsActive) { <span class="badge ura-on">Active</span> } else { <span class="badge">Inactive</span> }</td>
+                                <td data-label="Last changed">
+                                    <span class="ura-cell">
+                                        <time datetime="@r.ChangedAt.ToString("yyyy-MM-ddTHH:mm")">@r.ChangedAt.ToString("dd MMM yyyy, HH:mm")</time>
+                                        <span class="app-muted ura-sub">@r.ChangedBy</span>
+                                    </span>
+                                </td>
+                                <td data-label="Actions" class="app-actions">
+                                    <button type="button" class="app-btn app-btn-sm" data-ura-edit="@r.Id" aria-label="Edit role @r.Name">Edit</button>
+                                    <form method="post" asp-action="Delete" class="app-inline-form"
+                                          data-confirm="Delete the role @r.Name?">
+                                        <input type="hidden" name="id" value="@r.Id" />
+                                        <input type="hidden" name="version" value="@r.Version" />
+                                        <button type="submit" class="app-btn app-btn-sm app-btn-ghost ura-danger" aria-label="Delete role @r.Name">Delete</button>
+                                    </form>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </section>
+</div>
+
+@* ------------------------------------------------ create / edit role *@
+<dialog class="ura-dialog" id="uraDialog" aria-labelledby="uraDialogTitle">
+    <form id="uraForm" method="dialog" novalidate>
+        @Html.AntiForgeryToken()
+        <input type="hidden" name="id" />
+        <input type="hidden" name="version" />
+        <header class="ura-dlg-head">
+            <h2 id="uraDialogTitle">Create role</h2>
+            <button type="button" class="ura-x" data-ura-close aria-label="Close"><svg class="ico-svg" aria-hidden="true"><use href="#n-x" /></svg></button>
+        </header>
+
+        <div class="ura-dlg-body">
+            <p class="ura-alert" data-ura-alert role="alert" hidden></p>
+            <div class="ura-top">
+                <div class="app-field">
+                    <label for="uraName">Role name <span class="ura-req" aria-hidden="true">*</span></label>
+                    <input id="uraName" name="name" maxlength="@UserRoleAccessController.MaxName" placeholder="e.g. Ticketing desk" autocomplete="off" required aria-describedby="uraNameErr" />
+                    <span class="app-error" id="uraNameErr" data-err="Name"></span>
+                </div>
+                <div class="app-field ura-status">
+                    <span class="ura-label" id="uraStatusLabel">Status</span>
+                    <label class="ura-switch ura-switch-lg">
+                        <input type="checkbox" name="active" checked aria-labelledby="uraStatusLabel" />
+                        <span class="ura-track" aria-hidden="true"></span>
+                        <span class="ura-switch-text" data-ura-status-text>On</span>
+                    </label>
+                </div>
+                <div class="app-field ura-full">
+                    <label for="uraRemarks">Remarks <span class="app-muted">Optional</span></label>
+                    <textarea id="uraRemarks" name="remarks" rows="2" maxlength="@UserRoleAccessController.MaxRemarks" placeholder="e.g. For the airport ticketing counter" aria-describedby="uraRemarksErr"></textarea>
+                    <span class="app-error" id="uraRemarksErr" data-err="Remarks"></span>
+                </div>
+            </div>
+
+            <section class="ura-rights" aria-labelledby="uraRightsTitle">
+                <div class="ura-rights-head">
+                    <h3 id="uraRightsTitle">Screen rights</h3>
+                    <span class="app-muted" data-ura-total aria-live="polite">No screens yet</span>
+                </div>
+                <div class="ura-rights-tools">
+                    <div class="ura-find">
+                        <svg class="ico-svg" aria-hidden="true"><use href="#n-search" /></svg>
+                        <input type="search" placeholder="Find a screen" aria-label="Find a screen" autocomplete="off" data-ura-find />
+                    </div>
+                    <div class="ura-every"><span class="app-muted">Every screen</span>
+                        <button type="button" class="app-btn app-btn-sm" data-ura-every="on">On</button>
+                        <button type="button" class="app-btn app-btn-sm" data-ura-every="off">Off</button>
+                    </div>
+                </div>
+                <p class="app-muted ura-nomatch" data-ura-nomatch hidden>No screen matches.</p>
+
+                <div class="ura-modules">
+                    @foreach (var m in Model.Modules)
+                    {
+                        <div class="ura-module" data-module="@m.Id">
+                            <div class="ura-module-head">
+                                <div>
+                                    <strong id="uraM_@m.Id">@m.Name</strong>
+                                    <span class="app-muted ura-count" data-ura-count data-of="@m.ScreenCount">No screens</span>
+                                </div>
+                                <label class="ura-switch" title="Every screen in @m.Name">
+                                    <input type="checkbox" data-ura-module aria-label="Every screen in @m.Name" />
+                                    <span class="ura-track" aria-hidden="true"></span>
+                                </label>
+                            </div>
+                            <ul class="ura-screens" aria-labelledby="uraM_@m.Id">
+                                @foreach (var s in m.Sections)
+                                {
+                                    if (s.Name != null) { <li class="ura-section" data-section>@s.Name</li> }
+                                    foreach (var p in s.Screens)
+                                    {
+                                        <li class="ura-screen" data-screen="@p.Id" data-name="@p.Name.ToLowerInvariant()">
+                                            <label class="ura-switch ura-switch-row">
+                                                <span class="ura-screen-name" id="uraS_@p.Id">@p.Name</span>
+                                                <input type="checkbox" data-ura-on aria-labelledby="uraS_@p.Id" />
+                                                <span class="ura-track" aria-hidden="true"></span>
+                                                <span class="ura-onoff" aria-hidden="true">Off</span>
+                                            </label>
+                                        </li>
+                                    }
+                                }
+                            </ul>
+                        </div>
+                    }
+                </div>
+            </section>
+        </div>
+
+        <footer class="ura-dlg-foot">
+            <button type="button" class="app-btn app-btn-ghost" data-ura-clear>Clear</button>
+            <button type="submit" class="app-btn app-btn-primary" data-ura-submit>Create role</button>
+        </footer>
+    </form>
+</dialog>

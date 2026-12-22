@@ -1,0 +1,15 @@
+@model Employee_Management.Models.EmployeeProfile.CheckListPartialModel
+@* Lazy-loaded checkbox list: Assign corporate / Assign screen / Preferred hotels. All values are HTML-encoded by Razor. *@
+@if (Model.Items == null || Model.Items.Count == 0)
+{
+    <p class="ep-hint ep-m0">@Model.EmptyText</p>
+}
+else
+{
+    <div class="ep-checks">
+        @foreach (var item in Model.Items)
+        {
+            <label class="ep-check"><input type="checkbox" name="@Model.Name" value="@item.Value" checked="@(Model.Selected != null && Model.Selected.Contains(item.Value))" /> @item.Text</label>
+        }
+    </div>
+}

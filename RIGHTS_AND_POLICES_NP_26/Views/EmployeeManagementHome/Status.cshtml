@@ -1,0 +1,17 @@
+@model int
+@{
+    var (title, text) = Model switch
+    {
+        401 => ("Please sign in", "Your session has ended. Sign in again to continue."),
+        403 =>("You don't have access to this page", "Your account is not allowed to open this page. If you think it should be, ask your administrator."),
+        404 => ("Page not found", "The page or record you asked for does not exist, or it has been removed."),
+        429 => ("Too many requests", "Please wait a minute and try again."),
+        _ => ("Something went wrong", "We could not complete your request. Please try again.")
+    };
+    ViewData["Title"] = title;
+}
+<section class="app-message">
+    <h1>@title</h1>
+    <p>@text</p>
+    <p><a class="app-btn app-btn-primary" asp-controller="Employees" asp-action="Index">Back to employees</a></p>
+</section>

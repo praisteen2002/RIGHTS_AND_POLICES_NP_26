@@ -1,0 +1,78 @@
+@model EmployeeOperationsViewModel
+@* Transfer Employee (legacy UT mode, Transfer): Configure & Upload. The legacy Transfer types in the legacy order, default Employee With Hierarchy
+   (Product Wise Approver is a Bulk Upload type only). *@
+@{
+    var types = new (string Code, string Title, string Desc, string Icon)[]
+    {
+        ("EH", "Employee With Hierarchy", "Move employees and assign the destination hierarchy.", "diagram"),
+        ("E", "Employee Only", "Move employees; personal details are kept.", "person"),
+        ("H", "Hierarchy Only", "Move employees with destination hierarchy only.", "sitemap"),
+        ("S", "Active/Inactive, Allow Login", "Status and login in the source corporate.", "shield"),
+        ("HWA", "Hierarchy Wise Approver", "Level approvers of the source corporate.", "layers")
+    };
+}
+<section class="eop" data-eop-module="transfer" aria-label="Transfer Employee">
+    <partial name="_ModuleStepper" />
+    <div class="ebu-card eop-card">
+        <div class="eop-route">
+            <fieldset class="eop-side">
+                <legend class="eop-side-title"><span class="eop-side-badge">From</span> Source corporate</legend>
+                <div class="ebu-grid-2-sm">
+                    <div>
+                        <label class="ebu-label" for="teFromGroup">From Group <span class="ebu-req" aria-hidden="true">*</span></label>
+                        <select class="form-select eop-select" id="teFromGroup" data-eop="group"><option value="">Select group</option></select>
+                    </div>
+                    <div>
+                        <label class="ebu-label" for="teFromCorporate">From Corporate <span class="ebu-req" aria-hidden="true">*</span>
+                            <span class="spinner-border spinner-border-sm ms-1 d-none" data-eop="corp-loading" aria-hidden="true"></span></label>
+                        <select class="form-select eop-select" id="teFromCorporate" data-eop="corporate" disabled><option value="">Select a group first</option></select>
+                    </div>
+                </div>
+                <div class="eop-corp-info d-none" data-eop="corp-info"></div>
+            </fieldset>
+            <div class="eop-route-arrow" aria-hidden="true"><svg class="ic"><use href="#i-arrow-right" /></svg></div>
+            <fieldset class="eop-side eop-side-dest">
+                <legend class="eop-side-title"><span class="eop-side-badge">To</span> Destination corporate</legend>
+                <div class="ebu-grid-2-sm">
+                    <div>
+                        <label class="ebu-label" for="teToGroup">To Group <span class="ebu-req" aria-hidden="true">*</span></label>
+                        <select class="form-select eop-select" id="teToGroup" data-eop="dest-group"><option value="">Select group</option></select>
+                    </div>
+                    <div>
+                        <label class="ebu-label" for="teToCorporate">To Corporate <span class="ebu-req" aria-hidden="true">*</span>
+                            <span class="spinner-border spinner-border-sm ms-1 d-none" data-eop="dest-loading" aria-hidden="true"></span></label>
+                        <select class="form-select eop-select" id="teToCorporate" data-eop="dest-corporate" disabled><option value="">Select a group first</option></select>
+                    </div>
+                </div>
+                <div class="eop-corp-info d-none" data-eop="dest-info"></div>
+            </fieldset>
+        </div>
+        <div class="eop-error d-none" data-eop="route-error" role="alert"><svg class="ic"><use href="#i-alert" /></svg><span>Source and destination corporate must be different.</span></div>
+
+        <div class="ebu-section-title">Transfer type</div>
+        <div class="ebu-category-grid eop-types eop-types-5" role="radiogroup" aria-label="Transfer type" data-eop="types">
+            @foreach (var t in types)
+            {
+                <button type="button" class="ebu-category" role="radio" aria-checked="@(t.Code == "EH" ? "true" : "false")" tabindex="@(t.Code == "EH" ? "0" : "-1")" data-type="@t.Code" title="@t.Desc">
+                    <span class="ebu-category-icon"><svg class="ic"><use href="#i-@t.Icon" /></svg></span>
+                    <span class="ebu-category-body"><span class="ebu-category-title">@t.Title</span><span class="ebu-category-desc">@t.Desc</span></span>
+                    <span class="ebu-category-check"><svg class="ic"><use href="#i-check" /></svg></span>
+                </button>
+            }
+        </div>
+
+        @* The "Required fields" strip is not shown (as on Employee Bulk Upload); the script still fills these hidden elements. *@
+        <div class="d-none" aria-hidden="true">
+            <span class="ebu-required-label">Required fields</span>
+            <div class="ebu-chips" data-eop="required"></div>
+            <span class="ebu-hint ms-auto">Worksheet: <strong data-eop="sheet"></strong></span>
+        </div>
+        <div class="ebu-alert ebu-alert-info eop-type-note d-none" data-eop="type-note" role="note"><svg class="ic"><use href="#i-info" /></svg><span></span></div>
+
+        <div class="eop-actions">
+            <button type="button" class="btn btn-outline-primary ebu-btn" data-eop="sample" disabled><svg class="ic"><use href="#i-download" /></svg> Download sample</button>
+        </div>
+        <partial name="_ModuleGuide" model="@("transfer")" />
+        <partial name="_ModuleUpload" model="Model" />
+    </div>
+</section>

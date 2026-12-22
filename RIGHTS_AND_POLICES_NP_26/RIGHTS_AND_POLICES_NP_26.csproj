@@ -1,0 +1,50 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <!--
+    Rights & Policies console, migrated from ASP.NET MVC 5 on .NET Framework 4.5.2 (Visual Studio 2015) to
+    ASP.NET Core MVC on .NET 10 (Visual Studio 2026). Same screens, JSON API, stored procedures and database.
+  -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <!-- The code keeps the namespaces of the original project. -->
+    <RootNamespace>Rights_And_Polices</RootNamespace>
+    <!-- The migrated code was written without nullable annotations and with explicit using directives. -->
+    <Nullable>disable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <!-- The Employee Management code (EmployeeManagement\) carries nullable annotations ("string?"); with nullable off they are
+         only markers, so their warning is not shown. -->
+    <NoWarn>$(NoWarn);CS8632;CS8669</NoWarn>
+    <!-- Optional: User Secrets override appsettings.Development.json on this PC
+         (dotnet user-secrets set "AppSettings:CbtServiceUrl" "..."). There is no database connection: data goes through the CBT service. -->
+    <UserSecretsId>5f3c2a8e-6b1d-4e2f-9a47-3c8d1e0b7f26</UserSecretsId>
+    <!-- From the original Properties/AssemblyInfo.cs -->
+    <Product>Rights_And_Polices</Product>
+    <AssemblyTitle>Rights_And_Polices</AssemblyTitle>
+    <Copyright>Copyright © 2026</Copyright>
+    <Version>1.0.0</Version>
+    <AssemblyVersion>1.0.0.0</AssemblyVersion>
+    <FileVersion>1.0.0.0</FileVersion>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- Database scripts: kept with the source, not part of the build or the published site. -->
+    <!-- (.json files there, such as data backups, would otherwise be published as content.) -->
+    <Content Remove="Database\**" />
+    <None Remove="Database\**" />
+    <None Include="Database\**" />
+    <!-- Holds the development service address: used by F5 / dotnet run, never published. -->
+    <Content Update="appsettings.Development.json" CopyToPublishDirectory="Never" />
+    <!-- Employee Management run-time data (Data Protection keys, uploaded documents): never part of the build or the published site. -->
+    <Content Remove="App_Data\**" />
+    <None Remove="App_Data\**" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Employee Management: passport / VISA scans are checked and re-encoded with System.Drawing (Windows). -->
+    <PackageReference Include="System.Drawing.Common" Version="10.0.1" />
+    <!-- Employee Bulk Upload / Update / Transfer: sample and report workbooks (ClosedXML), reading uploaded .xls / .xlsx (ExcelDataReader). -->
+    <PackageReference Include="ClosedXML" Version="0.105.1" />
+    <PackageReference Include="ExcelDataReader" Version="3.9.0" />
+  </ItemGroup>
+
+</Project>

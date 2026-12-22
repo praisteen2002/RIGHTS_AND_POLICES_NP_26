@@ -1,0 +1,15 @@
+@model string
+@{
+    // Create | View at the top right of the Employees pages. The model is the corporate chosen on the page, so the other page opens with it.
+    var creating = ViewContext.RouteData.Values["controller"] as string == "EmployeeProfile" && ViewContext.RouteData.Values["action"] as string == "Create";
+    var viewing = ViewContext.RouteData.Values["controller"] as string == "Employees";
+    var corp = string.IsNullOrEmpty(Model) ? null : Model;
+}
+<nav class="emp-tabs" aria-label="Employees">
+    <a href="@Url.Action("Create", "EmployeeProfile", new { corp })" class="emp-tab@(creating ? " on" : "")" aria-current="@(creating ? "page" : null)" id="empNewLink" data-shortcut="@(viewing ? "n" : null)" aria-keyshortcuts="@(viewing ? "N" : null)" title="Create an employee profile">
+        <svg class="ico-svg" aria-hidden="true"><use href="#n-user-plus" /></svg>Create
+    </a>
+    <a href="@Url.Action("Index", "Employees", new { corp })" class="emp-tab@(viewing ? " on" : "")" aria-current="@(viewing ? "page" : null)" id="empViewLink" title="View the employees of a corporate">
+        <svg class="ico-svg" aria-hidden="true"><use href="#n-users" /></svg>View
+    </a>
+</nav>

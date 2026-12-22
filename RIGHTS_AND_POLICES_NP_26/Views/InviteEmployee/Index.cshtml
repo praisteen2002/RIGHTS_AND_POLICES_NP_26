@@ -1,0 +1,179 @@
+@{
+    // Invite Employee (ported from ProfileCreationRBT _InviteEmployee): Single / Multiple Invite and Invitation History.
+    // Strict CSP: no inline script or style; invite-employee/invite-employee.js wires everything.
+    ViewData["Title"] = "Invite Employee";
+    // Dialling codes offered next to the mobile number (+91 first; the server accepts any valid +code).
+    var codes = new (string Code, string Label)[]
+    {
+        ("+91", "India"), ("+1", "USA / Canada"), ("+44", "United Kingdom"), ("+971", "UAE"), ("+966", "Saudi Arabia"), ("+974", "Qatar"),
+        ("+968", "Oman"), ("+973", "Bahrain"), ("+965", "Kuwait"), ("+65", "Singapore"), ("+60", "Malaysia"), ("+61", "Australia"),
+        ("+64", "New Zealand"), ("+49", "Germany"), ("+33", "France"), ("+31", "Netherlands"), ("+41", "Switzerland"), ("+353", "Ireland"),
+        ("+81", "Japan"), ("+82", "South Korea"), ("+86", "China"), ("+852", "Hong Kong"), ("+94", "Sri Lanka"), ("+977", "Nepal"),
+        ("+880", "Bangladesh"), ("+27", "South Africa"), ("+254", "Kenya"), ("+234", "Nigeria")
+    };
+}
+@section styles {
+    <link rel="stylesheet" href="~/css/corp-search.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/invite-employee/invite-employee.css" asp-append-version="true" />
+}
+@section scripts {
+    <script src="~/js/corp-search.js" asp-append-version="true" defer></script>
+    <script src="~/invite-employee/invite-employee.js" asp-append-version="true" defer></script>
+}
+
+<svg width="0" height="0" class="app-sprite" aria-hidden="true" focusable="false">
+    <symbol id="iv-history" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7L3 8" /><path d="M3 3v5h5M12 7v5l3 2" /></symbol>
+    <symbol id="iv-send" viewBox="0 0 24 24"><path d="M22 2 11 13" /><path d="M22 2 15 22l-4-9-9-4z" /></symbol>
+    <symbol id="iv-person" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4" /><path d="M4 21a8 8 0 0 1 16 0" /></symbol>
+    <symbol id="iv-refresh" viewBox="0 0 24 24"><path d="M21 12a9 9 0 0 1-15.5 6.2L3 16" /><path d="M3 12a9 9 0 0 1 15.5-6.2L21 8" /><path d="M21 3v5h-5M3 21v-5h5" /></symbol>
+    <symbol id="iv-download" viewBox="0 0 24 24"><path d="M12 4v12M7 11l5 5 5-5" /><path d="M4 20h16" /></symbol>
+    <symbol id="iv-alert" viewBox="0 0 24 24"><path d="M12 3 2 20h20z" /><path d="M12 10v4M12 17h.01" /></symbol>
+</svg>
+
+<div class="app-page iv" data-iv
+     data-url-base="@Url.Content("~/EmployeeOperations/Invite")"
+     data-url-corp-search="@Url.Content("~/EmployeeOperations/SearchCorporates")">
+    @Html.AntiForgeryToken()
+
+    <div class="app-head">
+        <div class="app-head-text">
+            <h1 class="app-title">Invite Employee</h1>
+        </div>
+        <div class="app-head-actions">
+            <button type="button" class="app-btn" data-iv="open-history" disabled aria-controls="ivHistory">
+                <svg class="ico-svg" aria-hidden="true"><use href="#iv-history" /></svg><span>Invitation History</span>
+            </button>
+        </div>
+    </div>
+    <partial name="~/Views/EmployeeManagementShared/_EmployeeOpsTabs.cshtml" />
+
+    <section class="app-card iv-card" aria-label="Invite employees">
+        @* No Group field: the corporate is searched by name (any group, through CBT); its group comes with it. *@
+        <div class="iv-corp">
+            <div class="app-field app-field-grow">
+                <label for="ivCorporate">Corporate <span class="iv-req" aria-hidden="true">*</span></label>
+                <div data-iv="corporate"></div>
+            </div>
+        </div>
+        <div class="iv-problem" data-iv="corp-problem" role="alert" hidden></div>
+
+        @* Book type of every invitation sent from here; the Registration page shows it read-only (CBT takes it from the invitation). *@
+        <div class="iv-book">
+            <span class="iv-label" id="ivBookLabel">Book type <span class="iv-req" aria-hidden="true">*</span></span>
+            @* Book type codes, as on the Employee profile: EB = self booking, TD = travel desk, TC = travel co-ordinator *@
+            <div class="iv-seg" role="radiogroup" aria-labelledby="ivBookLabel" aria-required="true" data-iv="book">
+                <label title="Employee books their own travel"><input type="radio" name="ivBookType" value="EB" /><span>Self booking</span></label>
+                <label title="Requests are booked by the travel desk"><input type="radio" name="ivBookType" value="TD" /><span>Travel desk</span></label>
+                <label title="A co-ordinator books on their behalf"><input type="radio" name="ivBookType" value="TC" /><span>Travel co-ordinator</span></label>
+            </div>
+        </div>
+
+        <div class="iv-modes" role="radiogroup" aria-label="Invite mode" data-iv="modes">
+            <button type="button" role="radio" aria-checked="true" class="iv-mode is-active" data-mode="single"><svg class="ico-svg" aria-hidden="true"><use href="#iv-person" /></svg>Single Invite</button>
+            <button type="button" role="radio" aria-checked="false" class="iv-mode" data-mode="multiple" tabindex="-1"><svg class="ico-svg" aria-hidden="true"><use href="#n-users" /></svg>Multiple Invite</button>
+        </div>
+
+        @* Single Invite *@
+        <form class="iv-panel" data-iv="single" novalidate autocomplete="off">
+            <div class="iv-grid">
+                <div class="app-field iv-field">
+                    <label for="ivEmail">Email Address <span class="iv-req" aria-hidden="true">*</span></label>
+                    <input type="email" id="ivEmail" data-iv="email" maxlength="150" placeholder="name@company.com" aria-describedby="ivEmailError" />
+                    <div class="iv-field-error" id="ivEmailError" data-iv="email-error"></div>
+                </div>
+                <div class="app-field iv-field">
+                    <label for="ivMobile">Mobile Number</label>
+                    <div class="iv-phone">
+                        <select data-iv="country" aria-label="Country code">
+                            @foreach (var c in codes) { <option value="@c.Code" title="@c.Label">@c.Code</option> }
+                        </select>
+                        <input type="tel" id="ivMobile" data-iv="mobile" maxlength="10" inputmode="numeric" pattern="[0-9]*" autocomplete="tel-national" placeholder="9876543210" aria-describedby="ivMobileError" />
+                    </div>
+                    <div class="iv-field-error" id="ivMobileError" data-iv="mobile-error"></div>
+                </div>
+            </div>
+            <div class="iv-actions">
+                <span class="app-muted iv-hint" data-iv="single-hint">Select a corporate to send an invitation.</span>
+                <button type="button" class="app-btn rp-clear" data-iv="single-clear"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>Clear</button>
+                <button type="submit" class="app-btn app-btn-primary" data-iv="single-send" disabled>
+                    <span class="iv-spin" hidden aria-hidden="true"></span><svg class="ico-svg" aria-hidden="true"><use href="#iv-send" /></svg><span>Send Invitation</span>
+                </button>
+            </div>
+        </form>
+
+        @* Multiple Invite *@
+        <div class="iv-panel" data-iv="multiple" hidden>
+            <label class="iv-label" for="ivChipInput">Email Addresses <span class="iv-req" aria-hidden="true">*</span></label>
+            <div class="iv-chips" data-iv="chips">
+                <input type="text" id="ivChipInput" data-iv="chip-input" class="iv-chip-input" autocomplete="off"
+                       placeholder="Type or paste emails, separated by comma, semicolon or new line" aria-describedby="ivCounts" />
+            </div>
+            <div class="iv-counts" id="ivCounts" aria-live="polite">
+                <span>Total <b data-iv="c-total">0</b></span><span class="is-ok">Valid <b data-iv="c-valid">0</b></span>
+                <span class="is-err">Invalid <b data-iv="c-invalid">0</b></span><span class="is-warn">Duplicates <b data-iv="c-dup">0</b></span>
+                <span class="iv-counts-tools">
+                    <button type="button" class="iv-link" data-iv="remove-dup" disabled>Remove duplicates</button>
+                    <button type="button" class="iv-link" data-iv="remove-invalid" disabled>Remove invalid</button>
+                    <button type="button" class="iv-link iv-link-danger" data-iv="clear-all" disabled>Clear all</button>
+                </span>
+            </div>
+            <div class="iv-actions">
+                <span class="app-muted iv-hint" data-iv="multi-hint">Select a corporate to send invitations.</span>
+                <button type="button" class="app-btn app-btn-primary" data-iv="multi-send" disabled>
+                    <span class="iv-spin" hidden aria-hidden="true"></span><svg class="ico-svg" aria-hidden="true"><use href="#iv-send" /></svg><span>Send Invitations</span>
+                </button>
+            </div>
+        </div>
+
+        <div class="iv-result" data-iv="result" aria-live="polite" hidden></div>
+    </section>
+
+    @* Invitation History: slide-over (native dialog; no page reload). *@
+    <dialog class="iv-history" id="ivHistory" aria-labelledby="ivHistoryTitle">
+        <div class="iv-h-head">
+            <div class="iv-h-titles">
+                <h2 id="ivHistoryTitle">Invitation History</h2>
+                <div class="app-muted iv-h-corp" data-iv="h-corp"></div>
+            </div>
+            <button type="button" class="icon-btn" data-iv="h-close" aria-label="Close"><svg class="ico-svg" aria-hidden="true"><use href="#n-x" /></svg></button>
+        </div>
+        <div class="iv-h-stats" data-iv="h-stats" aria-live="polite"></div>
+        <div class="iv-h-filters">
+            <input type="search" data-iv="h-search" placeholder="Search email" aria-label="Search email" maxlength="150" />
+            <select data-iv="h-state" aria-label="Status">
+                <option value="">All statuses</option><option value="PENDING">Pending email</option><option value="SENT">Sent</option><option value="EXPIRED">Expired</option>
+                <option value="FAILED">Failed</option><option value="UNCERTAIN">Uncertain</option><option value="REGISTERED">Registered</option><option value="REVOKED">Revoked</option>
+            </select>
+            <select data-iv="h-size" aria-label="Rows per page">
+                <option value="25">25 / page</option><option value="50">50 / page</option><option value="100">100 / page</option>
+            </select>
+            <button type="button" class="app-btn app-btn-sm" data-iv="h-refresh" title="Refresh"><svg class="ico-svg" aria-hidden="true"><use href="#iv-refresh" /></svg><span class="app-sr">Refresh</span></button>
+            <a class="app-btn app-btn-sm" data-iv="h-report" href="#"><svg class="ico-svg" aria-hidden="true"><use href="#iv-download" /></svg><span>Download</span></a>
+        </div>
+        <div class="iv-problem" data-iv="h-problem" role="alert" hidden></div>
+        <div class="iv-h-table">
+            <table class="app-table">
+                <thead><tr><th>Email ID</th><th>Mobile Number</th><th>Corporate</th><th>Booking Type</th><th>Invited</th><th>Expiry</th><th>Status</th><th class="iv-th-actions">Action</th></tr></thead>
+                <tbody data-iv="h-rows"></tbody>
+            </table>
+        </div>
+        <div class="iv-h-pager">
+            <span data-iv="h-page"></span>
+            <button type="button" class="app-btn app-btn-sm" data-iv="h-prev">Previous</button>
+            <button type="button" class="app-btn app-btn-sm" data-iv="h-next">Next</button>
+        </div>
+    </dialog>
+
+    <dialog class="iv-confirm" id="ivConfirm" aria-labelledby="ivConfirmTitle">
+        <form method="dialog">
+            <h2 id="ivConfirmTitle">Revoke invitation?</h2>
+            <p data-iv="confirm-text"></p>
+            <div class="iv-confirm-foot">
+                <button type="submit" class="app-btn app-btn-ghost" value="cancel">Keep</button>
+                <button type="submit" class="app-btn iv-btn-danger" value="ok">Revoke</button>
+            </div>
+        </form>
+    </dialog>
+
+    <div class="iv-toasts" data-iv="toasts" aria-live="polite"></div>
+</div>

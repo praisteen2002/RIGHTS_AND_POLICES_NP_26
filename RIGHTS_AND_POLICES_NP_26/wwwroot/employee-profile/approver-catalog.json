@@ -1,0 +1,25 @@
+{
+  "maxApprovers": 6,
+  "products": [
+    {
+      "key": "Air",
+      "code": "AIR",
+      "label": "Air",
+      "icon": "i-plane"
+    },
+    {
+      "key": "Hotel",
+      "code": "HTL",
+      "label": "Hotel",
+      "icon": "i-bed"
+    }
+  ],
+  "policies": [
+    { "code": "OP", "name": "Outside policy" },
+    { "code": "WP", "name": "Within policy" },
+    { "code": "CF", "name": "Compliant" },
+    { "code": "NC", "name": "Non-compliant" },
+    { "code": "EA", "name": "Exceptional / Deviation" },
+    { "code": "CS", "name": "Chargeable SSR" }
+  ]
+}

@@ -1,0 +1,43 @@
+/* Corporate picker of the employee View page (js/corp-pick.js). Builds on css/corp-search.css and the site.css theme variables. */
+.corp-field { flex: 0 1 360px; min-width: 260px; }
+.cp .cs-input { height: 40px; padding: 0 40px 0 38px; cursor: pointer; text-overflow: ellipsis; }
+.cp.has-value .cs-input { padding-right: 68px; font-weight: 600; }
+.cp.is-open .cs-input { cursor: text; font-weight: 400; }
+.cp .cs-field > .cp-chev { left: auto; right: 12px; width: 16px; height: 16px; color: var(--text-3); pointer-events: none; transition: transform .15s; }
+.cp.is-open .cs-field > .cp-chev { transform: rotate(180deg); }
+.cp .cs-clear { right: 34px; }
+.cp .cs-opt { flex-direction: row; align-items: center; gap: 10px; }
+.cp .cp-text { display: flex; flex-direction: column; min-width: 0; flex: 1; }
+.cp .cs-name, .cp .cs-sub { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cp .cs-opt[aria-selected="true"] .cs-name { font-weight: 600; }
+.cp .cp-tick { flex: none; width: 16px; height: 16px; color: var(--primary-text); }
+.corp-field ~ .app-field input[type="search"] { height: 40px; }
+.app-filters > .corp-field ~ .emp-search-btn { height: 40px; padding: 0 18px; }
+
+/* employee list: the Action (status) and Password buttons, and their dialogs */
+.emp-status, .emp-reset { display: inline-block; min-width: 76px; padding: 5px 12px; border: 1px solid transparent; border-radius: 8px; font: inherit; font-size: 12.5px; font-weight: 600; text-align: center; white-space: nowrap; cursor: pointer; }
+.emp-status:hover { border-color: currentColor; }
+.emp-reset { background: var(--surface); border-color: var(--border-strong); color: var(--primary-text); }
+.emp-reset:hover { background: var(--primary-soft); border-color: var(--primary); }
+.emp-status:focus-visible, .emp-reset:focus-visible { outline: none; box-shadow: var(--ring); }
+.emp-status.is-active { background: var(--success-soft); color: var(--success); }
+.emp-status.is-inactive { background: var(--surface-3); color: var(--text-2); }
+.emp-status.is-blocked { background: var(--danger-soft); color: var(--danger); }
+.emp-dlg { width: min(420px, calc(100vw - 32px)); margin: auto; padding: 20px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); color: var(--text); box-shadow: var(--shadow-lg); }
+.emp-dlg::backdrop { background: rgba(11, 15, 28, .5); }
+.emp-dlg h2 { margin: 0; font-size: 17px; }
+.emp-dlg p { margin: 2px 0 14px; }
+.emp-opt { display: flex; gap: 10px; align-items: flex-start; margin-bottom: 8px; padding: 10px 12px; border: 1px solid var(--border); border-radius: var(--radius-sm); cursor: pointer; }
+.emp-opt:has(input:checked) { border-color: var(--primary); background: var(--primary-soft); }
+.emp-opt input { margin-top: 3px; accent-color: var(--primary); }
+.emp-opt span { display: flex; flex-direction: column; }
+.emp-opt small { color: var(--text-2); font-size: 12.5px; }
+.emp-dlg-foot { display: flex; justify-content: flex-end; gap: 8px; margin-top: 16px; }
+
+/* before a corporate is chosen */
+.emp-start { padding: 64px 20px 72px; gap: 6px; }
+.emp-start-ico { display: grid; place-items: center; width: 56px; height: 56px; margin-bottom: 8px; border-radius: 16px; background: var(--primary-soft); color: var(--primary-text); }
+.emp-start-ico svg { width: 26px; height: 26px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.emp-start h2 { margin: 0; font-size: 16px; font-weight: 650; color: var(--text); }
+.emp-start p { max-width: 380px; font-size: 13.5px; }
+@media (max-width: 720px) { .corp-field { flex-basis: 100%; min-width: 100%; } .app-filters > .emp-search-btn { width: 100%; margin-top: 0; } .emp-start { padding: 44px 16px 52px; } }

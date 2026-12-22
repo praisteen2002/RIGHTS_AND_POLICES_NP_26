@@ -1,0 +1,32 @@
+# Build output and Visual Studio files
+bin/
+obj/
+.vs/
+*.user
+*.suo
+
+# Published sites and packages
+/publish/
+*.zip
+
+# Run-time data: login encryption keys, uploaded passports and other documents
+App_Data/
+
+# Logs
+*.log
+*.pid
+
+# Secrets and certificates
+secrets.json
+.env
+*.pfx
+*.pem
+*.key
+
+# Old code copies and local tool settings
+/backup-*/
+.claude/
+
+# Database data backups
+RIGHTS_AND_POLICES_NP_26/Database/Backup_*.json
+*.before-beta-*

@@ -1,0 +1,68 @@
+@model Employee_Management.Models.EmployeeProfile.CoordinatorScopePartialModel
+@*
+  Travel co-ordinator / API user → "Assign corporate": Groups (multi-select dropdown) → Corporates of the chosen groups (multi-select dropdown).
+  Only corporates are posted (Model.FieldName: AssignedCorporates or ApiCorporates); group boxes have no name and are worked out again from the saved
+  corporates when the profile opens (ep-coordinator.js). Everything is HTML-encoded by Razor.
+*@
+@{
+    var rows = Model.Rows ?? [];
+    var p = Model.IdPrefix;
+    const string NoGroup = "~";      // corporates without a group, offered as one "Without a group" entry
+    var groups = rows.GroupBy(r => r.GroupId ?? NoGroup)
+                     .Select(g => (Id: g.Key, Name: g.Key == NoGroup ? "Without a group" : g.First().GroupName ?? g.Key, Count: g.Count()))
+                     .OrderBy(g => g.Id == NoGroup ? 1 : 0).ThenBy(g => g.Name, StringComparer.CurrentCultureIgnoreCase)
+                     .ToList();
+}
+@if (rows.Count == 0)
+{
+    <p class="ep-hint ep-m0">No groups or corporates are available to you.</p>
+}
+else
+{
+    <div class="ep-cs" id="@(p)Scope">
+        <div class="ep-ms" data-ms="group">
+            <span class="ep-label" id="@(p)GroupLabel">Groups</span>
+            <button type="button" class="ep-ms-btn" aria-haspopup="true" aria-expanded="false" aria-labelledby="@(p)GroupLabel @(p)GroupValue">
+                <span class="ep-ms-val" id="@(p)GroupValue" data-ms-value data-placeholder="Select groups">Select groups</span>
+                <span class="ep-ms-badge" data-ms-badge hidden></span>
+                <svg class="ep-ms-caret" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6" /></svg>
+            </button>
+            <div class="ep-ms-pop" data-ms-pop hidden>
+                <input type="search" class="ep-ms-search" placeholder="Search groups" aria-label="Search groups" autocomplete="off" data-ms-search />
+                <div class="ep-ms-tools"><button type="button" class="ep-btn-link" data-ms-all>Select all</button><button type="button" class="ep-btn-link" data-ms-none>Clear</button></div>
+                <div class="ep-ms-list" role="group" aria-labelledby="@(p)GroupLabel">
+                    @foreach (var g in groups)
+                    {
+                        <label class="ep-ms-opt"><input type="checkbox" data-cs="group" value="@g.Id" data-label="@g.Name" /><span class="ep-ms-text">@g.Name</span><small class="ep-ms-sub">@g.Count @(g.Count == 1 ? "corporate" : "corporates")</small></label>
+                    }
+                </div>
+                <p class="ep-hint ep-m0 ep-ms-none" data-ms-nomatch hidden>No group matches.</p>
+            </div>
+        </div>
+
+        <div class="ep-ms" data-ms="corp">
+            <span class="ep-label" id="@(p)CorpLabel">Corporates</span>
+            <button type="button" class="ep-ms-btn" aria-haspopup="true" aria-expanded="false" aria-labelledby="@(p)CorpLabel @(p)CorpValue" disabled>
+                <span class="ep-ms-val" id="@(p)CorpValue" data-ms-value data-placeholder="Select corporates" data-placeholder-off="Choose a group first">Choose a group first</span>
+                <span class="ep-ms-badge" data-ms-badge hidden></span>
+                <svg class="ep-ms-caret" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6" /></svg>
+            </button>
+            <div class="ep-ms-pop" data-ms-pop hidden>
+                <input type="search" class="ep-ms-search" placeholder="Search corporates" aria-label="Search corporates" autocomplete="off" data-ms-search />
+                <div class="ep-ms-tools"><button type="button" class="ep-btn-link" data-ms-all>Select all</button><button type="button" class="ep-btn-link" data-ms-none>Clear</button></div>
+                <div class="ep-ms-list" role="group" aria-labelledby="@(p)CorpLabel">
+                    @foreach (var g in groups)
+                    {
+                        <div class="ep-ms-head" data-group="@g.Id" hidden>@g.Name</div>
+                        @foreach (var r in rows.Where(r => (r.GroupId ?? NoGroup) == g.Id))
+                        {
+                            <label class="ep-ms-opt" data-group="@g.Id" hidden><input type="checkbox" name="@Model.FieldName" data-cs="corp" value="@r.CorporateId" data-label="@r.CorporateName" disabled /><span class="ep-ms-text">@r.CorporateName</span><small class="ep-ms-sub">@r.CorporateId</small></label>
+                        }
+                    }
+                </div>
+                <p class="ep-hint ep-m0 ep-ms-none" data-ms-nomatch hidden>No corporate matches.</p>
+            </div>
+        </div>
+    </div>
+    <p class="ep-hint" data-cs-summary aria-live="polite"></p>
+}

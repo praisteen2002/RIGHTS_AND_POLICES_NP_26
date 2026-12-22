@@ -1,0 +1,56 @@
+/* Public employee registration (/Invite/Register): only what employee-profile/ep.css does not cover (the minimal shell without the app
+   sidebar, locked fields, message screens). Scoped under .ir-body / .ir; colours from the theme variables of site.css and ep.css, so the
+   light and dark themes (html[data-theme="dark"]) both apply. No inline styles (strict CSP). */
+.ir-body { background: var(--ep-bg, var(--bg)); }
+
+/* top bar: brand + theme toggle (no menu: the invited employee is not an app user) */
+.ir-bar { position: sticky; top: 0; z-index: 35; display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    height: 58px; padding: 0 28px; background: var(--side-bg); color: var(--side-text); }
+.ir-brand { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.ir-brand .brand-mark { width: 34px; height: 34px; border-radius: 10px; }
+.ir-brand-text { display: grid; line-height: 1.25; }
+.ir-brand-name { color: #fff; font-weight: 650; font-size: 15px; }
+.ir-brand-sub { font-size: 11.5px; color: #6f7894; }
+.ir-bar .ir-theme { color: var(--side-text); }
+.ir-bar .ir-theme:hover { background: var(--side-hover); color: #fff; }
+.ir-main:focus { outline: none; }
+
+/* the page: the form's own sticky header offset is the bar; no sidebar, so the action bar spans the full width */
+.ir { --side-w: 0px; --topbar-h: 58px; min-height: calc(100vh - 58px); }
+.ir .ir-head { padding: 26px 28px 0; }
+.ir .ir-head .app-head { margin-bottom: 0; }
+.ir .ir-shell { max-width: 1240px; margin: 0 auto; }
+.ir .ep-tabs { top: 58px; }
+.ir .ep-section { scroll-margin-top: 130px; }
+
+/* locked values (from the invitation) */
+.ir .ir-locked .ep-input { cursor: default; padding-right: 34px; }
+.ir .ir-lock { position: absolute; right: 11px; top: 50%; width: 15px; height: 15px; margin-top: -7.5px; color: var(--ep-ink-3); pointer-events: none; }
+.ir .ir-lock-inline { width: 13px; height: 13px; color: var(--ep-ink-3); }
+.ir #Email[readonly] { color: var(--ep-ink-2); cursor: default; }
+
+/* hierarchy beside the corporate (same as #epAttrs on Employee Creation) */
+.ir .ir-attrs { display: flex; flex-wrap: wrap; gap: 12px; }
+
+/* message screens: invalid / expired / used / inactive / unavailable, and the success screen */
+.ir .ir-message { display: flex; gap: 16px; align-items: flex-start; padding: 22px 24px; max-width: 720px; }
+.ir .ir-message-icon { flex: none; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 12px; background: var(--ep-warn-soft); color: var(--ep-warn); }
+.ir .ir-message[data-tone="ok"] .ir-message-icon { background: var(--ep-ok-soft); color: var(--ep-ok); }
+.ir .ir-message-icon .ep-icon { width: 20px; height: 20px; }
+.ir .ir-message-title { margin: 0 0 6px; font-size: 17px; font-weight: 650; }
+.ir .ir-message p { margin: 0 0 14px; color: var(--ep-ink-2); }
+.ir .ir-message p:last-child { margin-bottom: 0; }
+.ir .ir-done { max-width: none; }
+.ir .ir-done:focus { outline: none; }
+
+@media (max-width: 720px) {
+    .ir-bar { padding: 0 16px; }
+    .ir .ir-head { padding: 18px 16px 0; }
+    .ir .ir-message { padding: 18px; }
+}
+
+/* Book type from the invitation: read-only (Register.cshtml) */
+.ir .ir-seg-locked span { cursor: default; }
+.ir .ir-seg-locked span:hover { color: var(--ep-ink-2); }
+.ir .ir-seg-locked input:not(:checked) + span { opacity: .55; }
+.ir .ir-book .ep-label { display: inline-flex; align-items: center; gap: 6px; }

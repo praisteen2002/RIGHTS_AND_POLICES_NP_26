@@ -1,0 +1,42 @@
+﻿@{
+    ViewBag.Title = "Rights & Policies";
+}
+<div id="app" class="app" data-api="@Url.Content("~/Data/")">
+    <aside class="sidebar" id="sidebar">
+        <div class="brand">
+            <div class="brand-mark">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2l8 4v6c0 5-3.5 8.5-8 10-4.5-1.5-8-5-8-10V6l8-4z" /><path d="M8.5 12l2.5 2.5 4.5-5" /></svg>
+            </div>
+            <div>
+                <div class="brand-name">Rights &amp; Policies</div>
+                <div class="brand-sub">Travel governance console</div>
+            </div>
+        </div>
+        <nav class="nav" id="nav"></nav>
+        <div class="sidebar-foot">
+            <button class="nav-item" data-action="toggle-theme" type="button">
+                <span class="ico" data-icon="moon"></span><span>Toggle theme</span>
+            </button>
+        </div>
+    </aside>
+    <div class="scrim" data-action="close-sidebar"></div>
+
+    <div class="main">
+        <header class="topbar">
+            <button class="icon-btn only-mobile" data-action="open-sidebar" type="button" aria-label="Open menu"><span data-icon="menu"></span></button>
+        </header>
+        <main class="view" id="view">
+            <div class="loading-screen"><div class="spinner"></div><span>Loading workspace&hellip;</span></div>
+        </main>
+    </div>
+</div>
+<div id="layer"></div>
+<div class="toasts" id="toasts" aria-live="polite"></div>
+
+@section scripts {
+    <script src="@Url.Content("~/Scripts/rp-app.js")?v=199"></script>
+    <script src="@Url.Content("~/Scripts/rp-hierarchy-config.js")?v=5"></script>
+    <script src="@Url.Content("~/Scripts/rp-hierarchy.js")?v=24"></script>
+    <script src="@Url.Content("~/Scripts/rp-attribute.js")?v=35"></script>
+    <script src="@Url.Content("~/Scripts/rp-grouping.js")?v=29"></script>
+}

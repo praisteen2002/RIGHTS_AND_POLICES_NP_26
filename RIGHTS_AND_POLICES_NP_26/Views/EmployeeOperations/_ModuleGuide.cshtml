@@ -1,0 +1,90 @@
+@model string
+@* How to Upload + Excel Code Reference for Update / Transfer Employee. Model: "update" or "transfer". *@
+@{
+    var isTransfer = Model == "transfer";
+    // For: the transfer types a step / code table applies to (null = all); the Transfer page shows only the selected type's (transfer-employee.js).
+    var steps = isTransfer
+        ? new (string Title, string Text, string? For)[]
+        {
+            ("Select corporates", "Choose the source corporate the employees belong to and the destination corporate.", null),
+            ("Download sample", "Download the sample Excel (legacy transfer workbook) and use the worksheet shown for the selected transfer type.", null),
+            ("Fill identifiers", "Enter From Corporate (A), To Corporate (B) and Email ID (C); destination hierarchy from AI, then the optional destination Org Unit Code and Grade Code. Personal details are kept.", "EH"),
+            ("Fill identifiers", "Enter From Corporate (A), To Corporate (B) and Email ID (C); optional destination Org Unit Code and Grade Code after PAN Card. Personal details are kept.", "E"),
+            ("Fill identifiers", "Enter From Corporate (A), To Corporate (B) and Email ID (C), then at least one destination hierarchy code from D (Hierarchy Master lists them). Personal details are kept.", "H"),
+            ("Fill status", "Enter Email ID (C), Employee Status (D) and Allow Login Y / N (E) of employees of the source corporate. Nobody is transferred.", "S"),
+            ("Fill approvers", "Enter the source corporate's Level Code (B), the products and approvers. Nobody is transferred.", "HWA"),
+            ("Upload & validate", "Upload the workbook, then review and correct the highlighted errors.", null),
+            ("Start transfer", "Confirm the source, destination and employee count to start the transfer.", "EH,E,H"),
+            ("Start update", "Confirm the details to start the update of the source corporate.", "S,HWA")
+        }
+        : new (string Title, string Text, string? For)[]
+        {
+            ("Select corporate", "Search for the corporate of the employees to update by name.", null),
+            ("Choose update type", "Pick what to update; the required columns change with the type.", null),
+            ("Download sample", "Download the sample Excel and fill only existing employees.", null),
+            ("Upload & validate", "Upload the workbook, then review and correct the highlighted errors.", null),
+            ("Start update", "Confirm the details to start the update.", null)
+        };
+    var legends = new List<(string Title, (string Name, string Code)[] Rows, string? For)>
+    {
+        ("Booking Type", [("Self Booking", "EB"), ("Travel Desk", "TD"), ("Travel Co-Ordinator", "TC")], isTransfer ? "none" : null),
+        ("User Type", [("Travel Co-Ordinator", "C"), ("Approver (Travel)", "A"), ("Approver (Finance)", "F"), ("Secretary", "S")], isTransfer ? "none" : null),
+        ("Approval Type", [("Approval", "A"), ("Intimation", "I")], isTransfer ? "EH,E,HWA" : null),
+        ("Policies", [("Outside Policy", "OP"), ("Within Policy", "WP"), ("Non-Compliant Fare", "NC"), ("Compliant Fare", "CF")], isTransfer ? "EH,E,HWA" : null)
+    };
+    // Values are checked against the employee status master (code or name); legacy files used Active / Inactive.
+    legends.Add(("Employee Status", [("Active", "A"), ("Status name or code", "…")], isTransfer ? "S" : null));
+    legends.Add(("Allow Login", [("Yes", "Y"), ("No", "N")], isTransfer ? "S" : null));
+    if (isTransfer)
+    {
+        legends.Add(("Corporate codes", [("From Corporate (A)", "Source"), ("To Corporate (B)", "Destination")], "EH,E,H"));
+        legends.Add(("Destination codes", [("Hierarchy, org unit, grade", "Dest."), ("Listed in sheet", "Hierarchy Master")], "EH,E,H"));
+        legends.Add(("Serial", [("Yes", "Y"), ("No", "N")], "HWA"));
+    }
+    // Personal-detail code tables do not apply to a transfer (personal details are kept): left out there.
+    legends.RemoveAll(l => l.For == "none");
+}
+<div class="eop-help">
+    <details class="ebu-codes">
+        <summary class="ebu-codes-head">
+            <span class="ebu-codes-icon"><svg class="ic"><use href="#i-info" /></svg></span>
+            <span class="ebu-codes-text"><span class="ebu-codes-title">How to Upload</span></span>
+            <span class="btn btn-outline-primary btn-sm ebu-codes-btn" aria-hidden="true">
+                <span class="when-closed">View Guide <svg class="ic"><use href="#i-chevron-down" /></svg></span>
+                <span class="when-open">Hide Guide <svg class="ic"><use href="#i-chevron-up" /></svg></span>
+            </span>
+        </summary>
+        <ol class="ebu-guide">
+            @foreach (var s in steps)
+            {
+                <li data-eop-for="@s.For"><span class="ebu-guide-title">@s.Title</span><span class="ebu-guide-text">@s.Text</span></li>
+            }
+        </ol>
+    </details>
+    <details class="ebu-codes">
+        <summary class="ebu-codes-head">
+            <span class="ebu-codes-icon"><svg class="ic"><use href="#i-book" /></svg></span>
+            <span class="ebu-codes-text"><span class="ebu-codes-title">Excel Code Reference</span></span>
+            <span class="btn btn-outline-primary btn-sm ebu-codes-btn" aria-hidden="true">
+                <span class="when-closed">View Codes <svg class="ic"><use href="#i-chevron-down" /></svg></span>
+                <span class="when-open">Hide Codes <svg class="ic"><use href="#i-chevron-up" /></svg></span>
+            </span>
+        </summary>
+        <div class="ebu-codes-body">
+            @foreach (var legend in legends)
+            {
+                <div data-eop-for="@legend.For">
+                    <table class="table ebu-legend-table">
+                        <thead><tr><th>@legend.Title</th><th class="text-end">Code</th></tr></thead>
+                        <tbody>
+                            @foreach (var row in legend.Rows)
+                            {
+                                <tr><td>@row.Name</td><td class="text-end"><span class="ebu-code">@row.Code</span></td></tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+        </div>
+    </details>
+</div>

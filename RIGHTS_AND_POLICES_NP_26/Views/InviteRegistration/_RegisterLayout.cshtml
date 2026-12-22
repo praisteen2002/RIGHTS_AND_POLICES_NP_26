@@ -1,0 +1,43 @@
+@{
+    // Minimal shell of the public registration page: no app sidebar or menu (the invited employee is not an app user).
+    // Same look as Employee Creation: site.css (theme variables), rp-header.css (title row) and employee-profile/ep.css (the form).
+    // No inline script or style (strict CSP). js/site.js applies the saved theme before the first paint.
+}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="referrer" content="no-referrer" />
+    <meta name="robots" content="noindex, nofollow" />
+    <title>@ViewData["Title"] · Employee Registration</title>
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/employee-profile/ep.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/invite-employee/register.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/rp-header.css" asp-append-version="true" />
+    <script src="~/js/site.js" asp-append-version="true"></script>
+</head>
+<body class="ir-body">
+    <a class="app-skip" href="#main">Skip to content</a>
+    <svg width="0" height="0" class="app-sprite" aria-hidden="true" focusable="false">
+        <symbol id="n-shield" viewBox="0 0 24 24"><path d="M12 2l8 4v6c0 5-3.5 8.5-8 10-4.5-1.5-8-5-8-10V6l8-4z" /><path d="M8.5 12l2.5 2.5 4.5-5" /></symbol>
+        <symbol id="n-moon" viewBox="0 0 24 24"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z" /></symbol>
+        <symbol id="n-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4" /><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" /></symbol>
+    </svg>
+    <header class="ir-bar">
+        <span class="ir-brand">
+            <span class="brand-mark" aria-hidden="true"><svg class="ico-svg"><use href="#n-shield" /></svg></span>
+            <span class="ir-brand-text">
+                <span class="ir-brand-name">Employee Registration</span>
+                <span class="ir-brand-sub">Rights &amp; Policies</span>
+            </span>
+        </span>
+        <button class="icon-btn ir-theme" type="button" data-ir-theme aria-pressed="false" aria-label="Toggle dark theme" title="Toggle theme">
+            <svg class="ico-svg theme-moon" aria-hidden="true"><use href="#n-moon" /></svg><svg class="ico-svg theme-sun" aria-hidden="true"><use href="#n-sun" /></svg>
+        </button>
+    </header>
+    <main id="main" class="ir-main" tabindex="-1">@RenderBody()</main>
+    <script src="~/invite-employee/register.js" asp-append-version="true" defer></script>
+</body>
+</html>

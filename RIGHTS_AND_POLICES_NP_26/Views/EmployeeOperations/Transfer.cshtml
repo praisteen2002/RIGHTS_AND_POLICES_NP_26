@@ -1,0 +1,31 @@
+@model EmployeeOperationsViewModel
+@{
+    ViewData["Title"] = "Transfer Employee";
+}
+@section styles { <link rel="stylesheet" href="~/employee-operations/employee-operations.css" asp-append-version="true" /> }
+@section scripts {
+    <script src="~/employee-operations/ebu-wizard.js" asp-append-version="true" defer></script>
+    <script src="~/employee-operations/employee-modules.js" asp-append-version="true" defer></script>
+    <script src="~/employee-operations/transfer-employee.js" asp-append-version="true" defer></script>
+}
+
+<div class="app-page">
+    <div class="app-head">
+        <div class="app-head-text">
+            <h1 class="app-title">Transfer Employee</h1>
+        </div>
+    </div>
+    <partial name="~/Views/EmployeeManagementShared/_EmployeeOpsTabs.cshtml" />
+
+    <div class="ebu-root" id="ebuRoot">
+        <partial name="_PageAssets" model="Model" />
+        @* Step 1 is the module card; the shared wizard (preview, results) takes its place once the workbook is validated. *@
+        <div id="panel-transfer" data-eop-panel>
+            <partial name="_TransferModule" model="Model" />
+        </div>
+        <div id="panel-bulk" hidden>
+            <partial name="_Wizard" model="Model" />
+        </div>
+        <div class="ebu-toasts" id="toastHost" aria-live="polite" aria-atomic="false"></div>
+    </div>
+</div>

@@ -1,0 +1,25 @@
+@{
+    // Tabs of Employee Operations (one left-menu item): each tab is its own page. Styles: css/rp-header.css (.ops-tabs).
+    var controller = ViewContext.RouteData.Values["controller"] as string;
+    var action = ViewContext.RouteData.Values["action"] as string;
+    bool Is(string c, string a) => string.Equals(controller, c, StringComparison.OrdinalIgnoreCase)
+        && (a is null || string.Equals(action, a, StringComparison.OrdinalIgnoreCase));
+    var tabs = new[]
+    {
+        (Href: "/EmployeeOperations/BulkUpload", Icon: "n-upload", Label: "Bulk Upload", On: Is("EmployeeOperations", "BulkUpload")),
+        (Href: "/EmployeeOperations/Invite", Icon: "n-mail", Label: "Invite Employee", On: Is("InviteEmployee", null)),
+        (Href: "/EmployeeOperations/Update", Icon: "n-edit", Label: "Update Employee", On: Is("EmployeeOperations", "Update")),
+        (Href: "/EmployeeOperations/Transfer", Icon: "n-transfer", Label: "Transfer Employee", On: Is("EmployeeOperations", "Transfer")),
+    };
+}
+@* Same look as the console's scope bar (Rights: Group defaults / Corporate / Hierarchy / Employee): a card holding a segmented control. *@
+<div class="ops-tabs-bar">
+    <nav class="ops-tabs" aria-label="Employee Operations">
+        @foreach (var t in tabs)
+        {
+            <a class="ops-tab@(t.On ? " active" : "")" href="@t.Href" aria-current="@(t.On ? "page" : null)">
+                <svg class="ico-svg" aria-hidden="true"><use href="#@t.Icon" /></svg><span>@t.Label</span>
+            </a>
+        }
+    </nav>
+</div>

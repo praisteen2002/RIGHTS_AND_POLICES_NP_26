@@ -1,0 +1,23 @@
+@model EmployeeOperationsViewModel
+@*
+    What the page scripts need, without inline script (strict CSP): the icon sprite, the anti-forgery token (sent as header
+    RequestVerificationToken on every POST) and the page settings as a JSON data attribute (read by ebu-wizard.js).
+*@
+@{
+    var config = new
+    {
+        page = Model.Page,
+        maxUploadSizeMB = Model.MaxUploadSizeMB,
+        bulkBatchSize = Model.BulkBatchSize,
+        mandatoryFields = Model.MandatoryFields,
+        // Every category (also the Update / Transfer ones): the preview and results show the title of the opened upload.
+        categories = ReferenceCodeHelper.Categories.Select(c => new
+        {
+            code = c.Code, title = c.Title, description = c.Description, sheet = c.SheetName,
+            identifier = c.IdentifierLabel, instructions = c.Instructions, resetsApprovers = c.ResetsApprovers
+        })
+    };
+}
+<partial name="_Icons" />
+@Html.AntiForgeryToken()
+<div class="d-none" id="ebuConfig" data-config="@System.Text.Json.JsonSerializer.Serialize(config)"></div>

@@ -1,0 +1,122 @@
+@model DirectoryViewModel
+@{
+    ViewData["Title"] = "Employees";
+    var q = Model.Results.Query;
+    var flash = TempData[Employee_Management.Controllers.EmployeesController.FlashKey] as string;
+    static string Ago(DateTime utc)
+    {
+        var s = DateTime.UtcNow - utc;
+        return s.TotalMinutes < 1 ? "just now" : s.TotalHours < 1 ? $"{(int)s.TotalMinutes} min ago"
+             : s.TotalDays < 1 ? $"{(int)s.TotalHours} h ago" : s.TotalDays < 2 ? "yesterday" : $"{(int)s.TotalDays} days ago";
+    }
+}
+@section styles {
+    <link rel="stylesheet" href="~/css/corp-search.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/corp-pick.css" asp-append-version="true" />
+}
+@section scripts {
+    <script src="~/js/corp-pick.js" asp-append-version="true" defer></script>
+    <script src="~/js/employees.js" asp-append-version="true" defer></script>
+}
+
+<div class="app-page">
+    <div class="app-head">
+        <div class="app-head-text">
+            <h1 class="app-title">Employees</h1>
+        </div>
+        <div class="app-head-actions">
+            <partial name="~/Views/EmployeeManagementShared/_EmployeeTabs.cshtml" model="@q.CorporateId" />
+        </div>
+    </div>
+
+    @if (!string.IsNullOrEmpty(flash))
+    {
+        <div class="app-flash" role="status" data-flash>
+            <span class="app-flash-ico" aria-hidden="true"><svg class="ico-svg"><use href="#n-check" /></svg></span>
+            <span class="app-flash-text">@flash</span>
+            <button type="button" class="app-flash-close" data-dismiss-flash aria-label="Dismiss message">
+                <svg class="ico-svg" aria-hidden="true"><use href="#n-x" /></svg>
+            </button>
+        </div>
+    }
+
+    @if (Model.Drafts.Count > 0)
+    {
+        <section class="app-card app-drafts" aria-labelledby="draftsTitle">
+            <h2 id="draftsTitle" class="app-card-title">Unfinished profiles <span class="app-count">@Model.Drafts.Count</span></h2>
+            <ul class="app-draft-list">
+                @foreach (var d in Model.Drafts)
+                {
+                    <li class="app-draft">
+                        <div class="app-draft-text">
+                            <strong>@d.Label</strong>
+                            <span class="app-muted">@(d.CorporateName ?? "No corporate") · saved @Ago(d.UpdatedAtUtc)</span>
+                        </div>
+                        <a class="app-btn app-btn-sm" asp-controller="EmployeeProfile" asp-action="Create" asp-route-draft="@d.DraftId">Resume</a>
+                        <form method="post" asp-action="DiscardDraft" asp-route-id="@d.DraftId" data-confirm="Discard the draft for @d.Label? This cannot be undone.">
+                            <button type="submit" class="app-btn app-btn-sm app-btn-ghost">Discard</button>
+                        </form>
+                    </li>
+                }
+            </ul>
+        </section>
+    }
+
+    <section class="app-card">
+        <form class="app-filters" method="get" asp-action="Index" role="search" id="empSearch">
+            @if (!Model.CorporateLocked)
+            {
+                @* js/corp-pick.js shows this list as a searchable picker (name + code) *@
+                <div class="app-field corp-field">
+                    <label for="corp">Corporate</label>
+                    <select id="corp" name="corp">
+                        @* No "All corporates": employees are listed for one corporate at a time. *@
+                        <option value="" disabled hidden selected="@(q.CorporateId == null)">Select corporate</option>
+                        @foreach (var c in Model.Corporates)
+                        {
+                            <option value="@c.Id" selected="@(c.Id == q.CorporateId)">@c.Name</option>
+                        }
+                    </select>
+                </div>
+            }
+            @* Without a corporate a full email ID finds its employee in any corporate; with one, a name or code works too. *@
+            <div class="app-field app-field-grow">
+                <label for="q">Search employee</label>
+                <input type="search" id="q" name="q" value="@q.Term" maxlength="@EmployeeSearch.MaxTermLength" autocomplete="off"
+                       placeholder="@(!Model.CorporateLocked && q.CorporateId == null ? "Enter the full email ID" : "Enter email ID, name or employee code")" aria-describedby="qHint" />
+                <span id="qHint" class="app-hint">@(Model.CorporateLocked ? "Enter an email ID, name or employee code, then click Search or press Enter." : "A full email ID is found in any corporate. Choose a corporate to also search by name or employee code.")</span>
+            </div>
+            <button type="submit" class="app-btn app-btn-primary emp-search-btn">
+                <svg class="ico-svg" aria-hidden="true"><use href="#n-search" /></svg>Search
+            </button>
+        </form>
+
+        <div id="empResults" class="app-results" aria-live="polite">
+            <partial name="_Results" model="Model.Results" />
+        </div>
+    </section>
+
+    @* Employees have no login password yet (no T_M_USER_CREDENTIAL row, and the CBT login does not read this table), so Reset says so. *@
+    <dialog id="empResetDlg" class="emp-dlg" aria-labelledby="empResetTitle">
+        <h2 id="empResetTitle">Password reset</h2>
+        <p class="app-muted" data-name></p>
+        <p>Not available yet. Employees do not have a login password, so there is nothing to reset. Nothing was changed or sent.</p>
+        <div class="emp-dlg-foot"><button type="button" class="app-btn app-btn-primary" data-close>OK</button></div>
+    </dialog>
+
+    @* opened by the Action button of a row (js/employees.js), which also fills the hidden fields *@
+    <dialog id="empStatusDlg" class="emp-dlg" aria-labelledby="empStatusTitle">
+        <form method="post" asp-action="Status">
+            <h2 id="empStatusTitle">Employee status</h2>
+            <p class="app-muted" data-name></p>
+            <input type="hidden" name="id" /><input type="hidden" name="q" /><input type="hidden" name="corp" /><input type="hidden" name="page" />
+            <label class="emp-opt"><input type="radio" name="status" value="ACTIVE" required /><span><strong>Active</strong><small>The employee can be used normally.</small></span></label>
+            <label class="emp-opt"><input type="radio" name="status" value="INACTIVE" /><span><strong>Inactive</strong><small>No longer working here. Hidden from employee selection, login off.</small></span></label>
+            <label class="emp-opt"><input type="radio" name="status" value="BLOCKED" /><span><strong>Blocked</strong><small>Still an employee, but the login is locked.</small></span></label>
+            <div class="emp-dlg-foot">
+                <button type="button" class="app-btn" data-close>Cancel</button>
+                <button type="submit" class="app-btn app-btn-primary">Save</button>
+            </div>
+        </form>
+    </dialog>
+</div>
