@@ -50,7 +50,7 @@ namespace Employee_Management.Data
                 {
                     key = g.Key,                         // HIR_ID
                     label = g.First().Name,              // HIR_NAME
-                    required = false,                    // TODO: no "is mandatory" column in the level tables
+                    required = true,                     // a corporate with a hierarchy needs every level filled (drafts excepted)
                     maxLength = 15,                      // LVL_CODE is VARCHAR(15)
                     options = g.Select(v => new LookupItem { value = v.ValueCode, label = v.ValueName, sub = v.ValueCode }).ToList()   // text LVL_NAME, value LVL_CODE
                 }).ToList();

@@ -9,6 +9,10 @@ namespace Employee_Management.Data
         Task<EmployeePage> SearchAsync(string userId, EmployeeSearch query);
         Task<IReadOnlyList<CorporateOption>> GetCorporatesAsync(string userId);
         Task<IReadOnlyList<DraftSummary>> GetDraftsAsync(string userId);
+        /// <summary>Whether <see cref="ExportAsync"/> can read from this store.</summary>
+        bool SupportsExport { get; }
+        /// <summary>Every employee matching the filters (paging ignored), handed to <paramref name="sink"/> as they are read.</summary>
+        Task ExportAsync(string userId, EmployeeSearch query, IEmployeeExportSink sink, CancellationToken ct);
     }
 
     public static class EmployeeFormat

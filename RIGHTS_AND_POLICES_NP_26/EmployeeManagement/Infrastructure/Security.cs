@@ -33,6 +33,7 @@ namespace Employee_Management.Infrastructure
         public const string LockedCorporateClaim = "ep:corporate";
         public const string RateLimitLookups = "ep-lookups";
         public const string RateLimitUploads = "ep-uploads";
+        public const string RateLimitExports = "ep-exports";
     }
 
     /// <summary>The signed-in administrator. One place to adapt to the host application's sign-in.</summary>

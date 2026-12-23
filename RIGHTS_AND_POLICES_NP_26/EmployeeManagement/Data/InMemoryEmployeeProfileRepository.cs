@@ -306,11 +306,18 @@ namespace Employee_Management.Data
             var all = _employees.Values.Select(Summary)
                 .Where(e => visible == null || visible.Contains(e.CorporateId))
                 .Where(e => q.CorporateId == null || e.CorporateId == q.CorporateId)
+                .Where(e => q.BookType == null || e.BookType == q.BookType)
                 .Where(e => t == null || Pre(e.Email, t) || Pre(e.EmployeeCode, t) || Pre(e.FirstName, t) || Pre(e.LastName, t)
                             || (parts.Length == 2 && Pre(e.FirstName, parts[0]) && Pre(e.LastName, parts[1])))
                 .OrderByDescending(e => e.CreatedAtUtc).ThenByDescending(e => e.EmployeeId).ToList();
-            return new EmployeePage(all.Skip(q.Offset).Take(q.PageSize).ToList(), all.Count, q);
+            var shown = q.Status == null ? all : all.Where(e => (e.Status ?? "ACTIVE") == q.Status).ToList();
+            return new EmployeePage(shown.Skip(q.Offset).Take(q.PageSize).ToList(), shown.Count, q);
         }
+
+        // no export from the development store: the page says so
+        public bool SupportsExport => false;
+        public Task ExportAsync(string userId, EmployeeSearch query, IEmployeeExportSink sink, CancellationToken ct) =>
+            throw new NotSupportedException("The development store has no Excel export.");
 
         public Task<IReadOnlyList<CorporateOption>> GetCorporatesAsync(string userId) => catalog != null
             ? catalog.ListAsync(userId)

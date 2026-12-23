@@ -1,0 +1,45 @@
+/* Employee list (Views/Employees): booking type / status filters, "With hierarchy", Excel export, status counts,
+   hierarchy columns. Same rules as Employee_Management's site.css, on Rights & Policies' colour variables. */
+/* one row: Search, Corporate, Booking type, Status, With hierarchy, then Clear + Excel at the right */
+.emp-filters { align-items: flex-start; }
+.emp-filters .corp-field { flex: 0 1 230px; min-width: 200px; }
+.app-field-sm { flex: 0 1 190px; min-width: 150px; }
+.app-check { display: inline-flex; align-items: center; gap: 8px; height: 36px; margin-top: 23px; padding: 0 4px; font-size: 13.5px; font-weight: 550; color: var(--text-2); cursor: pointer; white-space: nowrap; }
+.app-check input { width: 16px; height: 16px; accent-color: var(--primary); margin: 0; }
+.emp-filters-end { margin-left: auto; margin-top: 23px; display: flex; gap: 8px; }
+.app-btn-excel { display: inline-flex; align-items: center; gap: 6px; background: #1d6f42; border-color: #1d6f42; color: #fff; }
+.app-btn-excel:hover { background: #185c37; border-color: #185c37; color: #fff; }
+.app-btn-excel.is-busy { opacity: .7; pointer-events: none; }
+.app-btn-excel.is-disabled { opacity: .45; cursor: not-allowed; }
+.app-btn-excel.is-disabled:hover { background: #1d6f42; border-color: #1d6f42; }
+
+.app-stats { margin-left: auto; display: flex; gap: 6px; flex-wrap: wrap; }
+.app-stat { display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 10px; border: 1px solid var(--border); border-radius: 999px; color: var(--text-2); text-decoration: none; font-size: 12.5px; background: var(--surface); }
+.app-stat strong { color: var(--text); font-variant-numeric: tabular-nums; }
+.app-stat:hover { border-color: var(--border-strong); background: var(--surface-2); }
+.app-stat.is-on { border-color: var(--primary); box-shadow: var(--ring); }
+.app-stat-active strong { color: var(--success); }
+.app-stat-inactive strong { color: var(--danger); }
+.app-stat-blocked strong { color: var(--warn); }
+
+.app-table td.app-level { font-size: 13px; color: var(--text-2); white-space: nowrap; }   /* one column per hierarchy level */
+.app-table th.app-level { background: var(--primary-soft); color: var(--primary-text); }
+
+
+/* Status column: a badge; Inactivate / Activate / Delete buttons per row */
+.app-status { display: inline-flex; align-items: center; gap: 6px; padding: 2px 9px; border-radius: 999px; font-size: 12px; font-weight: 600; white-space: nowrap; }
+.app-status::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+.app-status.is-active { background: var(--success-soft); color: var(--success); }
+.app-status.is-inactive { background: var(--danger-soft); color: var(--danger); }
+.app-status.is-blocked { background: var(--warn-soft); color: var(--warn); }
+.app-table tbody tr.is-inactive .app-person, .app-table tbody tr.is-inactive td:not(.app-actions) code { opacity: .65; }
+.app-btn-warn { color: var(--danger); }
+.app-btn-warn:hover { background: var(--danger-soft); border-color: var(--danger); color: var(--danger); }
+.app-btn-ok { color: var(--success); }
+.app-btn-ok:hover { background: var(--success-soft); border-color: var(--success); color: var(--success); }
+
+@media (max-width: 760px) {
+  .app-check, .emp-filters-end { margin-top: 0; }
+  .emp-filters-end { margin-left: 0; width: 100%; }
+  .app-stats { margin-left: 0; }
+}

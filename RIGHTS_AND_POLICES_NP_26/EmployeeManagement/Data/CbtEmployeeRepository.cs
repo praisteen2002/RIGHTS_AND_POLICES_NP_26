@@ -116,18 +116,168 @@ namespace Employee_Management.Data
         }
 
         // ------------------------------------------------------------------ list
+        // P_EMP_V1_SEARCH (Beta_Employee_List_Filters_Export_20261222.sql): result 1 the page (columns 0-12 as before, 13 Hierarchy),
+        // result 2 the Active / Inactive / Blocked counts, result 3 the hierarchy columns. An older procedure, or a CBT service that
+        // does not pass bookType / status / hierarchy on yet, returns result 1 only: the page then shows no counts and no levels.
         public async Task<EmployeePage> SearchAsync(string userId, EmployeeSearch q)
         {
             var total = 0;
-            var rows = (await CbtProcedureResult.FetchAsync("SEARCH", new { term = q.Term, clientId = q.CorporateId, offset = q.Offset, pageSize = q.PageSize }))
-                .Set(0).Select(r =>
+            // the new values only when used: a plain list call stays exactly what the service has always received
+            var filter = new Dictionary<string, object> { ["term"] = q.Term, ["clientId"] = q.CorporateId, ["offset"] = q.Offset, ["pageSize"] = q.PageSize };
+            if (q.BookType != null) filter["bookType"] = q.BookType;
+            if (q.Status != null) filter["status"] = q.Status;
+            if (q.Hierarchy) filter["hierarchy"] = true;
+            var res = await CbtProcedureResult.FetchAsync("SEARCH", filter);
+            var rows = res.Set(0).Select(r =>
                 {
                     var e = new EmployeeSummary(r.Long(0), r.Str(1), r.Str(2), r.Str(3), r.Str(4) ?? "", r.Str(5) ?? "", r.Str(6) ?? "", r.Str(7) ?? "", r.Str(8), r.Date(9).Value,
-                        r.Str(11)?.Trim(), r.Str(12)?.Trim());
+                        r.Str(11)?.Trim(), r.Str(12)?.Trim(), q.Hierarchy ? EmployeeSummary.ParseLevels(r.Str(13)) : null);
                     total = r.Int(10);
                     return e;
                 }).ToList();
-            return new EmployeePage(rows, total, q);
+            var counts = res.Set(1).FirstOrDefault();
+            var levels = res.Set(2).Where(r => !string.IsNullOrEmpty(r.Str(0))).Select(r => (r.Str(0), r.Str(1) ?? r.Str(0))).ToList();
+            if (q.Hierarchy && levels.Count == 0 && rows.Count > 0)
+                (rows, levels) = await HierarchyFallbackAsync(rows);
+            return counts == null
+                ? new EmployeePage(rows, total, q, HierarchyColumns: levels)
+                : new EmployeePage(rows, total, q, counts.Int(0), counts.Int(1), counts.Int(2), levels);
+        }
+
+        // "With hierarchy" while the service does not return result 3 yet (procedure not updated, or the CBT service does not pass
+        // hierarchy on): the levels of each corporate on the page (kind LEVELS) and each employee's values (kind ONE, result 2:
+        // level master id, LVL_CODE), shown by LVL_NAME. Only the employees on this page, a few calls at a time.
+        private static async Task<(List<EmployeeSummary> Rows, List<(string, string)> Levels)> HierarchyFallbackAsync(List<EmployeeSummary> rows)
+        {
+            var columns = new List<(string Id, string Name, int Order)>();
+            var names = new Dictionary<(string Master, string Code), string>();
+            foreach (var corp in rows.Select(e => e.CorporateId).Where(c => !string.IsNullOrEmpty(c)).Distinct())
+            {
+                foreach (var r in (await CbtProcedureResult.FetchAsync("LEVELS", new { clientId = corp })).Set(0))
+                {
+                    string master = r.Str(1), code = r.Str(7);
+                    if (string.IsNullOrEmpty(master)) continue;
+                    if (!columns.Any(c => c.Id == master)) columns.Add((master, r.Str(2) ?? master, r.Int(3)));
+                    if (!string.IsNullOrEmpty(code)) names.TryAdd((master, code), r.Str(8) ?? code);
+                }
+            }
+            if (columns.Count == 0) return (rows, []);
+
+            using var gate = new SemaphoreSlim(4);
+            var filled = await Task.WhenAll(rows.Select(async e =>
+            {
+                await gate.WaitAsync();
+                try
+                {
+                    var one = await CbtProcedureResult.FetchAsync("ONE", new { }, e.EmployeeId.ToString(CultureInfo.InvariantCulture));
+                    var values = new Dictionary<string, string>(StringComparer.Ordinal);
+                    foreach (var x in one.Set(1))
+                    {
+                        string master = x.Str(0), code = x.Str(1);
+                        if (!string.IsNullOrEmpty(master) && !string.IsNullOrEmpty(code))
+                            values.TryAdd(master, names.TryGetValue((master, code), out var n) ? n : code);
+                    }
+                    return values.Count > 0 ? e with { Levels = values } : e;
+                }
+                catch (Rights_And_Polices.Models.ServiceException) { return e; }        // one employee's values missing should not fail the whole list
+                finally { gate.Release(); }
+            }));
+            return (filled.ToList(), columns.OrderBy(c => c.Order).ThenBy(c => c.Id, StringComparer.Ordinal).Select(c => (c.Id, c.Name)).ToList());
+        }
+
+        // ------------------------------------------------------------------ export (Excel): P_EMP_V1_EXPORT, kind EXPORT, in batches
+        // Batches of 5,000 by EMP_RCODE, so a 7-lakh-row corporate never travels as one answer; the sink writes each row as it comes.
+        const int ExportBatch = 5000;
+        const int ExportColumns = 16;                     // display columns of result 2; then Hierarchy, then EMP_RCODE
+        public bool SupportsExport => true;
+        static volatile bool _noExportKind;
+
+        public async Task ExportAsync(string userId, EmployeeSearch q, IEmployeeExportSink sink, CancellationToken ct)
+        {
+            long after = 0;
+            var begun = false;
+            while (true)
+            {
+                ct.ThrowIfCancellationRequested();
+                if (!begun && _noExportKind)
+                {
+                    await ExportFromSearchAsync(userId, q, sink, ct);    // this service already answered 404 to kind EXPORT
+                    return;
+                }
+                CbtProcedureResult res;
+                try
+                {
+                    res = await CbtProcedureResult.FetchAsync("EXPORT", new
+                    {
+                        term = q.Term, clientId = q.CorporateId, bookType = q.BookType, status = q.Status, hierarchy = q.Hierarchy,
+                        afterRcode = after, batchSize = ExportBatch
+                    });
+                }
+                catch (Rights_And_Polices.Models.ServiceException ex) when (!begun)
+                {
+                    // 404 / 400: the service does not know kind EXPORT. Remember it until the app restarts, so the debugger stops on
+                    // this once, not on every export (restart the app after the CBT service is updated).
+                    if (ex.Status is 404 or 400) _noExportKind = true;
+                    await ExportFromSearchAsync(userId, q, sink, ct);    // the CBT service does not know kind EXPORT yet
+                    return;
+                }
+                if (!begun && res.Set(0).Count == 0 && res.Set(1).Count == 0)
+                {
+                    await ExportFromSearchAsync(userId, q, sink, ct);    // nothing came back: an older service, or truly no rows (then also none)
+                    return;
+                }
+                if (!begun)
+                {
+                    sink.Begin(res.Set(0).Where(r => !string.IsNullOrEmpty(r.Str(0))).Select(r => (r.Str(0), r.Str(1) ?? r.Str(0))).ToList());
+                    begun = true;
+                }
+                var rows = res.Set(1);
+                var start = after;
+                foreach (var r in rows)
+                {
+                    var values = new string[ExportColumns];
+                    for (var i = 0; i < ExportColumns; i++) values[i] = r.Str(i);
+                    if (!sink.Row(new EmployeeExportRow(values, q.Hierarchy ? EmployeeSummary.ParseLevels(r.Str(ExportColumns)) : null))) return;
+                    after = r.Long(ExportColumns + 1);
+                }
+                if (rows.Count < ExportBatch) return;
+                if (after <= start)                       // a full batch must move the cursor on, or the next call would repeat it
+                    throw new InvalidOperationException("P_EMP_V1_EXPORT returned a full batch without EMP_RCODE; the export was stopped.");
+            }
+        }
+
+        // Until kind EXPORT is on the CBT service: the list search, page after page (newest first), with the booking type / status
+        // filters applied here too (an older service ignores them). Columns the search does not return (mobile, date of joining,
+        // created / updated by) stay empty. With hierarchy each employee is read once more (kind ONE), so a large corporate is slow.
+        const int SearchExportPage = 200;                 // the CBT service allows page sizes of 0-200
+        async Task ExportFromSearchAsync(string userId, EmployeeSearch q, IEmployeeExportSink sink, CancellationToken ct)
+        {
+            int size = SearchExportPage, offset = 0;
+            var begun = false;
+            while (true)
+            {
+                ct.ThrowIfCancellationRequested();
+                var page = await SearchAsync(userId, q with { Page = offset / size + 1, PageSize = size });
+                if (!begun) { sink.Begin(page.Levels); begun = true; }
+                if (page.Items.Count == 0) return;
+                foreach (var e in page.Items)
+                {
+                    if (q.BookType != null && e.BookType != q.BookType) continue;
+                    if (q.Status != null && e.Status != null && e.Status != q.Status) continue;
+                    var values = new string[ExportColumns];
+                    values[0] = e.EmployeeCode; values[1] = e.Title; values[2] = e.FirstName; values[3] = e.LastName; values[4] = e.Email;
+                    values[6] = e.CorporateId; values[7] = e.CorporateName;
+                    values[8] = e.BookType == null ? null : EmployeeSearch.BookLabel(e.BookType);
+                    values[9] = e.Status == null ? null : e.StatusLabel;
+                    values[10] = e.LoginCode switch { "A" => "Allowed", "D" => "Disabled", "L" => "Locked", "I" => "Not allowed", var c => c };
+                    values[12] = e.CreatedAtUtc.AddMinutes(330).ToString("dd-MM-yyyy HH:mm", CultureInfo.InvariantCulture);   // IST, as the export procedure
+                    if (!sink.Row(new EmployeeExportRow(values, q.Hierarchy ? e.Levels : null))) return;
+                }
+                // a service that caps the page size returns fewer rows than asked: carry on in pages of that size
+                if (offset == 0 && page.Items.Count < size && page.Items.Count < page.Total) size = page.Items.Count;
+                offset += page.Items.Count;
+                if (offset >= page.Total || page.Items.Count < size) return;
+            }
         }
 
         // ------------------------------------------------------------------ insert / update

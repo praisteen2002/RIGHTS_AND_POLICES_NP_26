@@ -13,6 +13,7 @@
 @section styles {
     <link rel="stylesheet" href="~/css/corp-search.css" asp-append-version="true" />
     <link rel="stylesheet" href="~/css/corp-pick.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/emp-list.css" asp-append-version="true" />
 }
 @section scripts {
     <script src="~/js/corp-pick.js" asp-append-version="true" defer></script>
@@ -63,7 +64,7 @@
     }
 
     <section class="app-card">
-        <form class="app-filters" method="get" asp-action="Index" role="search" id="empSearch">
+        <form class="app-filters emp-filters" method="get" asp-action="Index" role="search" id="empSearch">
             @if (!Model.CorporateLocked)
             {
                 @* js/corp-pick.js shows this list as a searchable picker (name + code) *@
@@ -81,14 +82,46 @@
             }
             @* Without a corporate a full email ID finds its employee in any corporate; with one, a name or code works too. *@
             <div class="app-field app-field-grow">
-                <label for="q">Search employee</label>
+                <label for="q">Search</label>
                 <input type="search" id="q" name="q" value="@q.Term" maxlength="@EmployeeSearch.MaxTermLength" autocomplete="off"
-                       placeholder="@(!Model.CorporateLocked && q.CorporateId == null ? "Enter the full email ID" : "Enter email ID, name or employee code")" aria-describedby="qHint" />
-                <span id="qHint" class="app-hint">@(Model.CorporateLocked ? "Enter an email ID, name or employee code, then click Search or press Enter." : "A full email ID is found in any corporate. Choose a corporate to also search by name or employee code.")</span>
+                       placeholder="@(!Model.CorporateLocked && q.CorporateId == null ? "Enter the full email ID" : "Name, email or employee code")" aria-describedby="qHint" />
+                <span id="qHint" class="app-hint">@(Model.CorporateLocked || q.CorporateId != null ? "Matches the start of a name, email or code. Press Enter to search." : "A full email ID is found in any corporate. Choose a corporate to also search by name or code.")</span>
             </div>
-            <button type="submit" class="app-btn app-btn-primary emp-search-btn">
-                <svg class="ico-svg" aria-hidden="true"><use href="#n-search" /></svg>Search
-            </button>
+            <div class="app-field app-field-sm">
+                <label for="book">Booking type</label>
+                <select id="book" name="book">
+                    <option value="">All</option>
+                    @foreach (var b in EmployeeSearch.BookTypes)
+                    {
+                        <option value="@b.Value" selected="@(b.Value == q.BookType)">@b.Label</option>
+                    }
+                </select>
+            </div>
+            <div class="app-field app-field-sm">
+                <label for="fstatus">Status</label>
+                <select id="fstatus" name="status">
+                    <option value="">All</option>
+                    @foreach (var s in EmployeeSearch.Statuses)
+                    {
+                        <option value="@s.Value" selected="@(s.Value == q.Status)">@s.Label</option>
+                    }
+                </select>
+            </div>
+            <label class="app-check" title="Also show each employee's hierarchy values (for example branch or cost centre), one column per level. Slower on very large corporates.">
+                <input type="checkbox" id="hier" name="hier" value="true" checked="@q.Hierarchy" />
+                <span>With hierarchy</span>
+            </label>
+            @* Enter searches; without JavaScript this button does (js/employees.js hides it) *@
+            <button type="submit" class="app-btn" data-nojs-only>Search</button>
+            <div class="emp-filters-end">
+                <a id="empReset" class="app-btn app-btn-ghost" asp-action="Index" asp-route-corp="@q.CorporateId" hidden="@(!q.HasFilters && !q.Hierarchy)">Clear</a>
+                @* Excel needs a corporate: js/employees.js keeps the link's filters in step and blocks it without one *@
+                <a id="empExport" class="app-btn app-btn-excel @(!Model.CorporateLocked && q.CorporateId == null ? "is-disabled" : "")" asp-action="Export" asp-all-route-data="q.Route()"
+                   title="@(!Model.CorporateLocked && q.CorporateId == null ? "Choose a corporate to export its employees" : "Download every employee matching these filters as an Excel file")">
+                    <svg class="ico-svg" aria-hidden="true" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2v8M4.5 6.5 8 10l3.5-3.5M3 13h10" /></svg>
+                    <span>Export to Excel</span>
+                </a>
+            </div>
         </form>
 
         <div id="empResults" class="app-results" aria-live="polite">
@@ -96,27 +129,4 @@
         </div>
     </section>
 
-    @* Employees have no login password yet (no T_M_USER_CREDENTIAL row, and the CBT login does not read this table), so Reset says so. *@
-    <dialog id="empResetDlg" class="emp-dlg" aria-labelledby="empResetTitle">
-        <h2 id="empResetTitle">Password reset</h2>
-        <p class="app-muted" data-name></p>
-        <p>Not available yet. Employees do not have a login password, so there is nothing to reset. Nothing was changed or sent.</p>
-        <div class="emp-dlg-foot"><button type="button" class="app-btn app-btn-primary" data-close>OK</button></div>
-    </dialog>
-
-    @* opened by the Action button of a row (js/employees.js), which also fills the hidden fields *@
-    <dialog id="empStatusDlg" class="emp-dlg" aria-labelledby="empStatusTitle">
-        <form method="post" asp-action="Status">
-            <h2 id="empStatusTitle">Employee status</h2>
-            <p class="app-muted" data-name></p>
-            <input type="hidden" name="id" /><input type="hidden" name="q" /><input type="hidden" name="corp" /><input type="hidden" name="page" />
-            <label class="emp-opt"><input type="radio" name="status" value="ACTIVE" required /><span><strong>Active</strong><small>The employee can be used normally.</small></span></label>
-            <label class="emp-opt"><input type="radio" name="status" value="INACTIVE" /><span><strong>Inactive</strong><small>No longer working here. Hidden from employee selection, login off.</small></span></label>
-            <label class="emp-opt"><input type="radio" name="status" value="BLOCKED" /><span><strong>Blocked</strong><small>Still an employee, but the login is locked.</small></span></label>
-            <div class="emp-dlg-foot">
-                <button type="button" class="app-btn" data-close>Cancel</button>
-                <button type="submit" class="app-btn app-btn-primary">Save</button>
-            </div>
-        </form>
-    </dialog>
 </div>

@@ -89,6 +89,8 @@ namespace Employee_Management
                     _ => new FixedWindowRateLimiterOptions { PermitLimit = 120, Window = TimeSpan.FromMinutes(1) }));
                 o.AddPolicy(EpPolicies.RateLimitUploads, c => RateLimitPartition.GetFixedWindowLimiter(Who(c),
                     _ => new FixedWindowRateLimiterOptions { PermitLimit = 20, Window = TimeSpan.FromMinutes(1) }));
+                o.AddPolicy(EpPolicies.RateLimitExports, c => RateLimitPartition.GetFixedWindowLimiter(Who(c),
+                    _ => new FixedWindowRateLimiterOptions { PermitLimit = 5, Window = TimeSpan.FromMinutes(5) }));
             });
         }
 

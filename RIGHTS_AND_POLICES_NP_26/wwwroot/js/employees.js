@@ -1,7 +1,8 @@
 /*! Employee directory — progressive enhancement for Views/Employees/Index.
- *  Without JS the page is plain GET forms and links. With JS: search on the button or Enter,
- *  in-place paging, one request in flight (older ones are aborted), identical requests skipped,
- *  browser back/forward kept in step with the URL. Server returns Razor-encoded partial HTML.
+ *  Without JS the page is plain GET forms and links. With JS: search as you type (and on Enter), filters (booking type,
+ *  status, with hierarchy) apply at once, in-place paging, one request in flight (older ones are aborted), identical
+ *  requests skipped, browser back/forward kept in step with the URL, and the Excel link always carries the current
+ *  filters. Server returns Razor-encoded partial HTML.
  */
 (function () {
   'use strict';
@@ -9,20 +10,53 @@
   var host = document.getElementById('empResults');
   if (!form || !host) return;
 
-  var q = form.querySelector('#q'), corp = form.querySelector('#corp');
+  var q = form.querySelector('#q'), corp = form.querySelector('#corp'), book = form.querySelector('#book'),
+      status = form.querySelector('#fstatus'), hier = form.querySelector('#hier'),
+      exportLink = document.getElementById('empExport'), reset = document.getElementById('empReset');
+  var exportBase = exportLink ? exportLink.getAttribute('href').split('?')[0] : null;
   var pick = corp && window.CorpPick ? window.CorpPick(corp) : null;   // js/corp-pick.js
   var ctrl = null, current = location.pathname + location.search;
+  Array.prototype.forEach.call(form.querySelectorAll('[data-nojs-only]'), function (b) { b.hidden = true; });   // Enter searches
 
   var auto = false;   // the corporate shown was loaded from the employee found, not chosen by the user
   var FULL_EMAIL = /^[^@\s]+@[^@\s]+\.[^@\s.]{2,}$/;
 
-  function urlFromForm() {
+  function params() {
     var p = new URLSearchParams();
     var anyCorp = auto && FULL_EMAIL.test(q.value.trim());   // a loaded corporate does not limit the next email search
     if (q.value.trim()) p.set('q', q.value.trim());
     if (corp && corp.value && !anyCorp) p.set('corp', corp.value);
-    var s = p.toString();
+    if (book && book.value) p.set('book', book.value);
+    if (status && status.value) p.set('status', status.value);
+    if (hier && hier.checked) p.set('hier', 'true');
+    return p;
+  }
+  function urlFromForm() {
+    var s = params().toString();
     return form.getAttribute('action') + (s ? '?' + s : '');
+  }
+
+  // the Excel link and Clear button follow the filters on screen; Excel needs a corporate
+  function syncTools() {
+    var p = params(), s = p.toString();
+    if (exportLink) {
+      exportLink.setAttribute('href', exportBase + (s ? '?' + s : ''));
+      var noCorp = !!corp && !corp.value;
+      exportLink.classList.toggle('is-disabled', noCorp);
+      exportLink.setAttribute('aria-disabled', noCorp ? 'true' : 'false');
+      exportLink.title = noCorp ? 'Choose a corporate to export its employees' : 'Download every employee matching these filters as an Excel file';
+    }
+    if (reset) { p.delete('corp'); reset.hidden = !p.toString(); }
+  }
+
+  // filters from a URL (paging links, status chips, back/forward)
+  function fillForm(u) {
+    q.value = u.searchParams.get('q') || '';
+    if (corp) corp.value = u.searchParams.get('corp') || '';
+    if (book) book.value = u.searchParams.get('book') || '';
+    if (status) status.value = u.searchParams.get('status') || '';
+    if (hier) hier.checked = u.searchParams.get('hier') === 'true';
+    auto = false;
   }
 
   // "New employee" opens with the corporate picked here (EmployeeProfile/Create?corp=...)
@@ -38,6 +72,7 @@
   function syncSearch() {
     if (pick) pick.sync();
     if (corp) q.placeholder = corp.value ? 'Enter email ID, name or employee code' : 'Enter the full email ID';
+    syncTools();
   }
   syncSearch();   // also after the browser restored the form (back button)
 
@@ -83,33 +118,54 @@
       .then(function () { host.removeAttribute('aria-busy'); host.classList.remove('is-loading'); });
   }
 
-  // Search runs on the Search button or Enter; emptying the box shows the whole list again.
-  q.addEventListener('input', function () { if (!q.value.trim()) load(urlFromForm(), false); });
+  // Emptying the box shows the whole list again. Filters apply at once.
+  // Search as you type (short pause first). Without a corporate only a complete email ID can be found, so a
+  // half-typed one waits; with a corporate any start of an email, name or code filters at once.
+  var timer;
+  q.addEventListener('input', function () {
+    clearTimeout(timer);
+    var v = q.value.trim();
+    if (v && corp && !corp.value && !FULL_EMAIL.test(v)) return;
+    timer = setTimeout(function () { load(urlFromForm(), false); }, v ? 350 : 0);
+  });
   if (corp) corp.addEventListener('change', function () {
+    clearTimeout(timer);
     auto = false;
     if (!corp.value && q.value.indexOf('@') < 0) q.value = '';   // a name or code cannot be searched without a corporate
     load(urlFromForm(), false);
   });
-  form.addEventListener('submit', function (e) { e.preventDefault(); load(urlFromForm(), false); });
+  [book, status, hier].forEach(function (el) { if (el) el.addEventListener('change', function () { load(urlFromForm(), false); }); });
+  form.addEventListener('submit', function (e) { e.preventDefault(); clearTimeout(timer); load(urlFromForm(), false); });
+  if (reset) reset.addEventListener('click', function (e) {
+    e.preventDefault();
+    q.value = ''; if (book) book.value = ''; if (status) status.value = ''; if (hier) hier.checked = false;
+    load(urlFromForm(), true); q.focus();
+  });
 
-  // paging / clear-filter links inside the results (one delegated listener; results are replaced wholesale)
+  // paging / status chips / clear-filter links inside the results (one delegated listener; results are replaced wholesale)
   host.addEventListener('click', function (e) {
     var a = e.target.closest('a[data-page]');
     if (!a || e.ctrlKey || e.metaKey || e.shiftKey || e.button !== 0) return;
     e.preventDefault();
     var u = new URL(a.href, location.href);
-    if (!u.searchParams.has('q')) q.value = '';
-    if (corp && !u.searchParams.has('corp')) corp.value = '';
+    fillForm(u);
     load(u.pathname + u.search, true);
     form.scrollIntoView({ block: 'start' });
   });
 
   window.addEventListener('popstate', function () {
     var u = new URL(location.href);
-    q.value = u.searchParams.get('q') || '';
-    if (corp) corp.value = u.searchParams.get('corp') || '';
-    auto = false;
+    fillForm(u);
     load(u.pathname + u.search, false);
+  });
+
+  // Excel: needs a corporate; a large corporate takes a while to prepare — say so and block double clicks for a moment
+  if (exportLink) exportLink.addEventListener('click', function (e) {
+    if (exportLink.classList.contains('is-disabled')) { e.preventDefault(); if (pick && pick.focus) pick.focus(); else if (corp) corp.focus(); return; }
+    if (exportLink.classList.contains('is-busy')) { e.preventDefault(); return; }
+    var label = exportLink.querySelector('span'), text = label.textContent;
+    exportLink.classList.add('is-busy'); label.textContent = 'Preparing Excel…';
+    setTimeout(function () { exportLink.classList.remove('is-busy'); label.textContent = text; }, 8000);
   });
 
   // "/" jumps to search (unless already typing somewhere)
@@ -120,36 +176,8 @@
     q.focus(); q.select();
   });
 
-  // Reset button of a row: only a message until employees have a login password.
-  var rdlg = document.getElementById('empResetDlg');
-  if (rdlg) {
-    host.addEventListener('click', function (e) {
-      var b = e.target.closest('[data-emp-reset]');
-      if (!b) return;
-      rdlg.querySelector('[data-name]').textContent = b.getAttribute('data-emp-reset');
-      rdlg.showModal();
-    });
-    rdlg.addEventListener('click', function (e) { if (e.target === rdlg || e.target.closest('[data-close]')) rdlg.close(); });
-  }
-
-  // Action button of a row: Active / Inactive / Blocked in one dialog; saving returns to the same list.
-  var dlg = document.getElementById('empStatusDlg');
-  if (dlg) {
-    var sf = dlg.querySelector('form');
-    host.addEventListener('click', function (e) {
-      var b = e.target.closest('[data-emp-status]');
-      if (!b) return;
-      var u = new URL(current, location.href);
-      dlg.querySelector('[data-name]').textContent = b.getAttribute('data-emp-name');
-      sf.elements.id.value = b.getAttribute('data-emp-id');
-      ['q', 'corp', 'page'].forEach(function (n) { sf.elements[n].value = u.searchParams.get(n) || ''; });
-      sf.elements.status.value = b.getAttribute('data-emp-status');
-      dlg.showModal();
-    });
-    dlg.addEventListener('click', function (e) { if (e.target === dlg || e.target.closest('[data-close]')) dlg.close(); });
-  }
-
-  // confirmation for destructive buttons (e.g. discard draft) without inline script
+  // confirmation for Inactivate / Activate / Delete and discard draft, without inline script
+  // (the row forms post and come back to the same list: their returnUrl is rendered with the current filters and page)
   document.addEventListener('submit', function (e) {
     var f = e.target, msg = f.getAttribute && f.getAttribute('data-confirm');
     if (msg && !window.confirm(msg)) e.preventDefault();

@@ -2,7 +2,9 @@
 @{
     var q = Model.Query;
     var needCorporate = ViewData[Employee_Management.Controllers.EmployeesController.NeedCorporateKey] is true;
-    static string BookLabel(string? b) => b switch { "EB" => "Self booking", "TD" => "Travel desk", "TC" => "Travel co-ordinator", _ => b ?? "" };
+    var back = Url.Action("Index", "Employees", q.Route(q.Page));          // row actions come back to this exact list
+    var clear = new Dictionary<string, string>();                         // "clear filters": the same corporate, nothing else
+    if (q.CorporateId != null) clear["corp"] = q.CorporateId;
 }
 @if (needCorporate)
 {
@@ -29,9 +31,28 @@
     }
     else
     {
-        <span>Showing <strong>@Model.From–@Model.To</strong> of <strong>@Model.Total</strong> employee@(Model.Total == 1 ? "" : "s")</span>
+        <span>Showing <strong>@Model.From.ToString("N0")–@Model.To.ToString("N0")</strong> of <strong>@Model.Total.ToString("N0")</strong> employee@(Model.Total == 1 ? "" : "s")</span>
     }
     <span class="app-spinner" aria-hidden="true"></span>
+    @* counts before the status filter: one click filters the list (shown once the database returns them) *@
+    @if (Model.HasCounts)
+    {
+        var chips = new (string? Value, string Label, int Count)[]
+        {
+            (null, "Total", Model.Active!.Value + (Model.Inactive ?? 0) + (Model.Blocked ?? 0)),
+            ("ACTIVE", "Active", Model.Active.Value), ("INACTIVE", "Inactive", Model.Inactive ?? 0), ("BLOCKED", "Blocked", Model.Blocked ?? 0)
+        };
+        <nav class="app-stats" aria-label="Filter by status">
+            @foreach (var c in chips)
+            {
+                var on = q.Status == c.Value;
+                <a class="app-stat @(c.Value == null ? "" : "app-stat-" + c.Value.ToLowerInvariant()) @(on ? "is-on" : "")" asp-action="Index"
+                   asp-all-route-data="(q with { Status = c.Value }).Route()" data-page aria-current="@(on ? "true" : null)">
+                    @c.Label <strong>@c.Count.ToString("N0")</strong>
+                </a>
+            }
+        </nav>
+    }
 </div>
 
 @if (Model.Items.Count == 0)
@@ -40,12 +61,17 @@
         @if (q.Term != null)
         {
             <p>@(q.Term.Contains('@') ? (q.CorporateId == null ? "No employee in your corporates has the email " : "No employee in this corporate has the email ") + q.Term + "." : "No employee matches this search.")</p>
-            <a class="app-btn app-btn-sm" asp-action="Index" asp-route-corp="@q.CorporateId" data-page>Clear search</a>
+            <a class="app-btn app-btn-sm" asp-action="Index" asp-all-route-data="clear" data-page>Clear search</a>
+        }
+        else if (q.BookType != null || q.Status != null)
+        {
+            <p>No employee matches these filters.</p>
+            <a class="app-btn app-btn-sm" asp-action="Index" asp-all-route-data="clear" data-page>Clear filters</a>
         }
         else if (q.Page > 1)
         {
             <p>This page is empty.</p>
-            <a class="app-btn app-btn-sm" asp-action="Index" asp-route-corp="@q.CorporateId" data-page>Go to the first page</a>
+            <a class="app-btn app-btn-sm" asp-action="Index" asp-all-route-data="q.Route()" data-page>Go to the first page</a>
         }
         else
         {
@@ -60,12 +86,20 @@ else
     <table class="app-table">
         <caption class="app-sr">Employees, newest first</caption>
         <thead>
-            <tr><th scope="col">Employee</th><th scope="col">Code</th><th scope="col">Corporate</th><th scope="col">Booking</th><th scope="col">Created</th><th scope="col">Edit</th><th scope="col">Action</th><th scope="col">Password</th></tr>
+            <tr>
+                <th scope="col">Employee</th><th scope="col">Code</th><th scope="col">Corporate</th><th scope="col">Booking</th>
+                @foreach (var level in Model.Levels)
+                {
+                    <th scope="col" class="app-level">@level.Name</th>
+                }
+                <th scope="col">Status</th><th scope="col">Created</th><th scope="col"><span class="app-sr">Actions</span></th>
+            </tr>
         </thead>
         <tbody>
             @foreach (var e in Model.Items)
             {
-                <tr>
+                var active = e.Status == "ACTIVE";
+                <tr class="@(e.Status is "INACTIVE" or "BLOCKED" ? "is-inactive" : "")">
                     <td data-label="Employee">
                         <div class="app-person">
                             <span class="app-avatar" aria-hidden="true">@e.Initials</span>
@@ -74,27 +108,45 @@ else
                     </td>
                     <td data-label="Code"><code>@e.EmployeeCode</code></td>
                     <td data-label="Corporate">@(e.CorporateName ?? e.CorporateId)</td>
-                    <td data-label="Booking">@BookLabel(e.BookType)</td>
+                    <td data-label="Booking">@EmployeeSearch.BookLabel(e.BookType)</td>
+                    @foreach (var level in Model.Levels)
+                    {
+                        var value = e.Level(level.Id);
+                        <td data-label="@level.Name" class="app-level">@if (value != null) { @value } else { <span class="app-tbd" aria-label="none">—</span> }</td>
+                    }
+                    <td data-label="Status">
+                        @if (e.Status != null)
+                        {
+                            <span class="app-status is-@e.Status.ToLowerInvariant()">@e.StatusLabel</span>
+                        }
+                        else
+                        {
+                            <span class="app-muted" title="The database does not return the status yet">—</span>
+                        }
+                    </td>
                     <td data-label="Created"><time datetime="@e.CreatedAtUtc.ToString("yyyy-MM-dd")">@e.CreatedAtUtc.ToString("dd MMM yyyy")</time></td>
-                    <td data-label="Edit">
-                            <a class="rp-act rp-act-edit" asp-controller="EmployeeProfile" asp-action="Edit" asp-route-id="@e.EmployeeId" title="Edit @e.FullName" aria-label="Edit @e.FullName">
-                                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16v4Z" /><path d="m13.5 6.5 4 4" /></svg>
-                            </a>
-                    </td>
-                    @* the current status; a click opens the dialog in Index.cshtml. Nothing to show until the database returns the status. *@
-                    <td data-label="Action">
-                            @if (e.Status != null)
-                            {
-                                <button type="button" class="emp-status is-@e.Status.ToLowerInvariant()" data-emp-status="@e.Status" data-emp-id="@e.EmployeeId" data-emp-name="@e.FullName"
-                                        title="Change to active, inactive or blocked" aria-label="@e.StatusLabel: change the status of @e.FullName">@e.StatusLabel</button>
-                            }
-                            else
-                            {
-                                <span class="app-muted" title="The database does not return the status yet">—</span>
-                            }
-                    </td>
-                    <td data-label="Password">
-                        <button type="button" class="emp-reset" data-emp-reset="@e.FullName" aria-label="Reset the password of @e.FullName">Reset</button>
+                    <td data-label="Actions" class="app-actions">
+                        <a class="app-btn app-btn-sm" asp-controller="EmployeeProfile" asp-action="Edit" asp-route-id="@e.EmployeeId" aria-label="Edit @e.FullName">Edit</a>
+                        @* Inactivate / Activate: the Status action, then back to this list (js/employees.js asks first, from data-confirm) *@
+                        @if (e.Status != null)
+                        {
+                            <form method="post" asp-controller="Employees" asp-action="Status" class="app-inline-form"
+                                  data-confirm="@(active
+                                      ? $"Make {e.FullName} ({e.EmployeeCode}) inactive? The profile stays in the list and the login is switched off. It can be made active again."
+                                      : $"Make {e.FullName} ({e.EmployeeCode}) active again?")">
+                                <input type="hidden" name="id" value="@e.EmployeeId" />
+                                <input type="hidden" name="status" value="@(active ? "INACTIVE" : "ACTIVE")" />
+                                <input type="hidden" name="returnUrl" value="@back" />
+                                <button type="submit" class="app-btn app-btn-sm @(active ? "app-btn-warn" : "app-btn-ok")"
+                                        aria-label="@(active ? "Make inactive" : "Make active"): @e.FullName">@(active ? "Inactivate" : "Activate")</button>
+                            </form>
+                        }
+                        <form method="post" asp-controller="Employees" asp-action="Delete" class="app-inline-form"
+                              data-confirm="Delete @e.FullName (@e.EmployeeCode)? The profile will no longer appear in the list.">
+                            <input type="hidden" name="id" value="@e.EmployeeId" />
+                            <input type="hidden" name="returnUrl" value="@back" />
+                            <button type="submit" class="app-btn app-btn-sm app-btn-ghost" aria-label="Delete @e.FullName">Delete</button>
+                        </form>
                     </td>
                 </tr>
             }
@@ -108,12 +160,12 @@ else
     <nav class="app-pager" aria-label="Pages">
         @if (Model.HasPrevious)
         {
-            <a class="app-btn app-btn-sm" asp-action="Index" asp-route-q="@q.Term" asp-route-corp="@q.CorporateId" asp-route-page="@(q.Page - 1)" rel="prev" data-page>Previous</a>
+            <a class="app-btn app-btn-sm" asp-action="Index" asp-all-route-data="q.Route(q.Page - 1)" rel="prev" data-page>Previous</a>
         }
-        <span class="app-pager-info">Page @q.Page of @Model.PageCount</span>
+        <span class="app-pager-info">Page @q.Page.ToString("N0") of @Model.PageCount.ToString("N0")</span>
         @if (Model.HasNext)
         {
-            <a class="app-btn app-btn-sm" asp-action="Index" asp-route-q="@q.Term" asp-route-corp="@q.CorporateId" asp-route-page="@(q.Page + 1)" rel="next" data-page>Next</a>
+            <a class="app-btn app-btn-sm" asp-action="Index" asp-all-route-data="q.Route(q.Page + 1)" rel="next" data-page>Next</a>
         }
     </nav>
 }
